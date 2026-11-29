@@ -40,14 +40,15 @@
       Aucune tâche ne vous est assignée.
     </p>
 
-    <form v-else class="mx-auto" @submit.prevent="submit" @reset.prevent="taskStore.loadEmployeeInterface(selectedDate)">
+    <form v-else class="mx-auto" @submit.prevent="submit"
+      @reset.prevent="taskStore.loadEmployeeInterface(selectedDate)">
       <div v-for="task in taskStore.myTasks" :key="task.tacheAFaireId" class="card mb-3">
 
         <div class="card-body">
           <div class="d-flex justify-content-between align-items-center">
             <div class="form-check d-flex align-items-center gap-2">
-              <input class="form-check-input" type="checkbox" :id="'task-' + task.tacheAFaireId"
-                v-model="task.isCompleted" @change="toggleTaskCompletion(task)" />
+              <input class="form-check-input" type="checkbox" :id="'task-' + task.tacheAFaireId" v-model="task.isCompleted"
+               @change="toggleTaskCompletion(task)" />
 
               <label class="form-check-label" :for="'task-' + task.tacheAFaireId">
                 {{ task.title }}
@@ -92,7 +93,7 @@
             <div class="d-flex align-items-center gap-2">
               <div class="form-check mb-0">
                 <input class="form-check-input" type="checkbox" :id="'sub-' + subKey(task, sub)"
-                  v-model="sub.isCompleted" @change="save" />
+                  v-model="sub.isCompleted" @change="toggleSubTaskCompletion(task)" />
                 <label class="form-check-label" :for="'sub-' + subKey(task, sub)">
                   {{ sub.titre }}
                 </label>
@@ -206,7 +207,7 @@ function addDays(dateString, amount) {
 
 function changeDate(amount) {
   const newDate = addDays(selectedDate.value, amount)
-  if ( newDate < today || newDate > maxSelectableDate) return
+  if (newDate < today || newDate > maxSelectableDate) return
 
   selectedDate.value = newDate
 }
@@ -248,11 +249,20 @@ function isTaskCommentOpen(task) {
 async function toggleTaskCompletion(task) {
   if (taskStore.isDaySubmitted) return
 
-  if (task.isCompleted) {
-    for (const sub of task.sousTaches ?? []) {
-      sub.isCompleted = true
-    }
+  for (const sub of task.sousTaches ?? []) {
+    sub.isCompleted = task.isCompleted
   }
+
+  await save()
+}
+
+async function toggleSubTaskCompletion(task) {
+  if (taskStore.isDaySubmitted) return
+
+  const subs = task.sousTaches ?? []
+
+  task.isCompleted =
+    subs.length > 0 && subs.every(sub => sub.isCompleted)
 
   await save()
 }
@@ -306,6 +316,35 @@ watch(
     }
   },
   { immediate: true },
+)
+
+watch(
+  () => taskStore.myTasks.map(task => ({
+    id: task.tacheAFaireId,
+    completed: task.isCompleted,
+    subs: (task.sousTaches ?? []).map(sub => sub.isCompleted)
+  })),
+  () => {
+    for (const task of taskStore.myTasks) {
+      const subs = task.sousTaches ?? []
+      const completedCount = subs.filter(sub => sub.isCompleted).length
+
+      const checkbox = document.getElementById(
+        'task-' + task.tacheAFaireId
+      )
+
+      if (checkbox) {
+        checkbox.indeterminate =
+          completedCount > 0 &&
+          completedCount < subs.length
+      }
+    }
+  },
+  {
+    deep: true,
+    immediate: true,
+    flush: 'post'
+  }
 )
 
 async function openTaskDetails(task) {
@@ -423,6 +462,11 @@ h1 {
   transition: background-color 0.15s, border-color 0.15s;
 }
 
+.form-check-input:indeterminate {
+  background-color: #198754 !important;
+  border-color: #198754 !important;
+}
+
 .form-check-input:checked {
   background-color: #198754;
   border-color: #198754;
@@ -461,7 +505,7 @@ h1 {
     display: none !important;
   }
 
-   .calendar-controls {
+  .calendar-controls {
     display: none !important;
   }
 
