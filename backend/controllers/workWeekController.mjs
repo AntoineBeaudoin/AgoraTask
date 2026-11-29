@@ -34,14 +34,18 @@ function validateWorkDayIds(ids) {
     );
   }
 
+  if (ids.length > 7){
+    throw createHttpError(
+      "Une semaine de travail ne peut pas contenir plus de 7 journées.",
+      422
+    ) 
+  }
+
   const normalizedIds = ids.map(Number);
 
-  if (
-    normalizedIds.some(
-      (id) => !Number.isInteger(id) || id <= 0,
-    ) ||
-    new Set(normalizedIds).size !== normalizedIds.length
-  ) {
+  if (normalizedIds.some((id) => !Number.isInteger(id) || id <= 0) 
+    || new Set(normalizedIds).size !== normalizedIds.length)
+  {
     throw createHttpError(
       "La liste des journées contient des identifiants invalides ou en double.",
       400,
@@ -182,6 +186,9 @@ export async function createWorkWeek(req, res, next) {
 
 /**
  * Modifie une semaine de travail et synchronise ses journées associées.
+ * L'option overrideDays permet de supprimer tous les jours de travail
+ * dans la semaine et de les remplacer par la nouvelle liste. Sinon,
+ * les journées sont rajoutés à la semaine.
  *
  * @export
  * @async
@@ -191,7 +198,7 @@ export async function createWorkWeek(req, res, next) {
  */
 export async function updateWorkWeek(req, res, next) {
   try {
-    const { beginningDate, endDate } = req.body;
+    const { beginningDate, endDate, overrideDays } = req.body;
 
     if (!validateWeekDates(beginningDate, endDate, next)) return;
 
@@ -218,6 +225,25 @@ export async function updateWorkWeek(req, res, next) {
         week.id,
       );
 
+      if (!overrideDays) {
+        const existingDaysCount = await work_day.count({
+          where: {
+            workWeekId: week.id,
+            id: {
+              [Op.notIn]: workDayIds.length > 0 ? workDayIds : [0],
+            },
+          },
+          transaction: t,
+        });
+
+        if (existingDaysCount + workDayIds.length > 7) {
+          throw createHttpError(
+            "Une semaine de travail ne peut pas contenir plus de 7 journées.",
+            400,
+          );
+        }
+      }
+
       await week.update(
         {
           beginningDate,
@@ -226,21 +252,21 @@ export async function updateWorkWeek(req, res, next) {
         { transaction: t },
       );
 
-      // Détacher les journées qui ne figurent plus dans la liste. Je ne sais pas si je vais garder cela.
-      await work_day.update(
-        { workWeekId: null },
-        {
-          where: {
-            workWeekId: week.id,
-            id: {
-              [Op.notIn]: workDayIds.length > 0 ? workDayIds : [0],
+      if (overrideDays){
+        await work_day.update(
+          { workWeekId: null },
+          {
+            where: {
+              workWeekId: week.id,
+              id: {
+                [Op.notIn]: workDayIds.length > 0 ? workDayIds : [0],
+              },
             },
+            transaction: t,
           },
-          transaction: t,
-        },
-      );
+        );
+      }
 
-      // Associer les journées reçues à la semaine.
       for (const day of days) {
         await day.update(
           { workWeekId: week.id },
