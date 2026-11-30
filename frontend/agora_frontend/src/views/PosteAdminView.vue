@@ -1,45 +1,45 @@
 <template>
-  <main class="gestion-container">
+  <main class="page">
     <header class="page-header">
-      <div class="page-heading">
+      <div class="page-header__text">
         <h1>Gestion des postes de travail</h1>
         <p>Créer, modifier et gérer les postes de travail.</p>
       </div>
-      <button class="create-user-btn" @click="modalStore.openAddPoste()">
+      <button class="btn btn-primary" @click="modalStore.openAddPoste()">
         + Créer un poste
       </button>
     </header>
 
     <PosteModal @saved="reloadPostes"/>
 
-    <div class="status-filters">
-      <button class="status-filter-btn" :class="{ active: displayTitle === 'Postes actifs' }" @click="loadPostes">
+    <div class="filter-tabs">
+      <button class="filter-tab" :class="{ active: displayTitle === 'Postes actifs' }" @click="loadPostes">
         Postes actifs
       </button>
-      <button class="status-filter-btn" :class="{ active: displayTitle === 'Postes archivés' }"
+      <button class="filter-tab" :class="{ active: displayTitle === 'Postes archivés' }"
         @click="loadArchivedPostes">
         Postes archivés
       </button>
-      <button class="status-filter-btn" :class="{ active: displayTitle === 'Tous les postes' }" @click="loadAllPostes">
+      <button class="filter-tab" :class="{ active: displayTitle === 'Tous les postes' }" @click="loadAllPostes">
         Tous les postes
       </button>
     </div>
 
-    <section class="employees-card">
-      <div class="card-header">
+    <section class="panel">
+      <div class="panel-header">
         <div>
           <h2>{{ displayTitle }}</h2>
-          <p class="card-subtitle">Gérez les postes de travail correspondant au filtre sélectionné.</p>
+          <p class="panel-subtitle">Gérez les postes de travail correspondant au filtre sélectionné.</p>
         </div>
-        <div class="employee-count">{{ displayedPostes.length }} résultat(s)</div>
+        <div class="result-count">{{ displayedPostes.length }} résultat(s)</div>
       </div>
 
       <div v-if="displayedPostes.length === 0" class="empty-state">
         Aucun poste de travail ne correspond au filtre sélectionné.
       </div>
 
-      <div v-else class="table-wrapper">
-        <table class="employees-table">
+      <div v-else class="table-scroll">
+        <table class="data-table">
           <thead>
             <tr>
               <th>Nom</th>
@@ -50,21 +50,21 @@
           </thead>
           <tbody>
             <tr v-for="poste in displayedPostes" :key="poste.id">
-              <td class="user-name">{{ poste.nom }}</td>
+              <td class="data-table__primary">{{ poste.nom }}</td>
               <td>{{ poste.description }}</td>
               <td>
-                <span v-if="!poste.archived" class="status-badge active-status">Actif</span>
-                <span v-else class="status-badge archived-status">Archivé</span>
+                <span v-if="!poste.archived" class="status-badge status-badge--success">Actif</span>
+                <span v-else class="status-badge">Archivé</span>
               </td>
               <td>
-                <div class="role-editor">
-                  <button v-if="!poste.archived" class="confirm-role-btn" @click="modalStore.openEditPoste(poste)">
+                <div class="inline-controls">
+                  <button v-if="!poste.archived" class="btn btn-success btn-sm" @click="modalStore.openEditPoste(poste)">
                     Modifier
                   </button>
-                  <button v-if="!poste.archived" class="action-btn archive-btn" @click="posteToArchive = poste">
+                  <button v-if="!poste.archived" class="btn btn-outline-danger btn-sm" @click="posteToArchive = poste">
                     Archiver
                   </button>
-                  <button v-else class="action-btn restore-btn" @click="reactivatePoste(poste.id)">
+                  <button v-else class="btn btn-outline-success btn-sm" @click="reactivatePoste(poste.id)">
                     Réactiver
                   </button>
                 </div>
@@ -76,17 +76,17 @@
     </section>
 
     <div v-if="posteToArchive" class="dialog-overlay" @click.self="posteToArchive = null">
-      <div class="confirmation-dialog">
+      <div class="dialog">
         <h2>Confirmer l'archivage</h2>
         <p>
           Voulez-vous vraiment archiver le poste
           <strong>{{ posteToArchive.nom }}</strong> ?
         </p>
         <div class="dialog-actions">
-          <button class="cancel-btn" @click="posteToArchive = null">
+          <button class="btn btn-outline-secondary" @click="posteToArchive = null">
             Annuler
           </button>
-          <button class="confirm-archive-btn" @click="confirmArchivePoste">
+          <button class="btn btn-danger" @click="confirmArchivePoste">
             Archiver
           </button>
         </div>
