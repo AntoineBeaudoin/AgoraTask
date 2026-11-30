@@ -1,6 +1,6 @@
 <template>
   <main class="historique-page">
-    <section class="historique-entete">
+    <section class="page-header">
       <div>
         <h1>Historique des tâches</h1>
 
@@ -19,8 +19,8 @@
       </div>
     </section>
 
-    <section class="historique-contenu">
-      <div class="employes-section">
+    <section class="split">
+      <div class="panel panel--padded">
         <div class="section-entete">
           <div>
             <h2>Employés en service</h2>
@@ -29,7 +29,7 @@
           </div>
         </div>
 
-        <div v-if="EmployeEnService.length === 0" class="etat-vide">
+        <div v-if="EmployeEnService.length === 0" class="empty-state">
           Aucun employé en service pour cette journée.
         </div>
 
@@ -43,7 +43,7 @@
             }"
             @click="selectionnerEmploye(employe)"
           >
-            <div class="avatar-employe">
+            <div class="avatar">
               {{ employe.prenom?.charAt(0) }}
               {{ employe.nom?.charAt(0) }}
             </div>
@@ -59,7 +59,7 @@
               </span>
             </div>
             <span
-              class="badge-statut ms-auto me-2"
+              class="status-badge status-badge--warning ms-auto me-2"
               :class="{ complete: !aDesTachesNonTerminees(employe) }"
             >
               {{ aDesTachesNonTerminees(employe) ? 'Non terminée' : 'Terminée' }}
@@ -70,8 +70,8 @@
         </div>
       </div>
 
-      <div class="taches-section">
-        <div v-if="!employeSelectionne" class="aucune-selection">
+      <div class="panel panel--padded">
+        <div v-if="!employeSelectionne" class="empty-state empty-state--tall">
           <div class="icone-selection">☷</div>
 
           <h2>Sélectionnez un employé</h2>
@@ -84,7 +84,7 @@
 
         <template v-else>
           <div class="employe-selectionne-entete">
-            <div class="avatar-employe grand">
+            <div class="avatar avatar--lg">
               {{ employeSelectionne.prenom?.charAt(0) }}
               {{ employeSelectionne.nom?.charAt(0) }}
             </div>
@@ -105,7 +105,7 @@
             </div>
           </div>
 
-          <div v-if="EmployeTaches.length === 0" class="etat-vide">
+          <div v-if="EmployeTaches.length === 0" class="empty-state">
             Aucune tâche trouvée pour cet employé pour cette journée.
           </div>
 
@@ -153,7 +153,7 @@
                 </div>
 
                 <span
-                  class="badge-statut"
+                  class="status-badge status-badge--warning"
                   :class="{
                     complete: tache.isCompleted,
                   }"
@@ -300,230 +300,3 @@ function aDesTachesNonTerminees(employe) {
   return employe.aDesTachesNonTerminees === true
 }
 </script>
-<style scoped>
-.historique-page {
-  padding: 28px;
-  background: #f5f6f8;
-  min-height: 100vh;
-}
-
-.historique-entete,
-.date-actions,
-.carte-employe,
-.employe-selectionne-entete,
-.tache-entete,
-.infos-tache,
-.sous-tache {
-  display: flex;
-  align-items: center;
-}
-
-.historique-entete {
-  justify-content: space-between;
-  margin-bottom: 24px;
-}
-
-.historique-entete h1,
-.section-entete h2,
-.employe-selectionne-entete h2,
-.tache-entete h3 {
-  margin: 0;
-}
-
-.historique-entete p,
-.employe-selectionne-entete span,
-.infos-employe span,
-.local-tache,
-.description-tache,
-.contenu-sous-tache p {
-  color: #6c757d;
-}
-
-.date-actions {
-  gap: 10px;
-}
-
-.date-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.date-field input,
-.btn-refresh {
-  padding: 9px 12px;
-  border-radius: 8px;
-}
-
-.date-field input {
-  border: 1px solid #ccc;
-}
-
-.btn-refresh {
-  border: 0;
-  background: #212529;
-  color: white;
-  cursor: pointer;
-}
-
-.historique-contenu {
-  display: grid;
-  grid-template-columns: 1.15fr 0.85fr;
-  gap: 22px;
-}
-
-.employes-section,
-.taches-section {
-  background: white;
-  padding: 20px;
-  border: 1px solid #ddd;
-  border-radius: 12px;
-  min-height: 560px;
-}
-
-.liste-employes,
-.liste-taches {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.carte-employe {
-  gap: 12px;
-  padding: 12px;
-  width: 100%;
-  border: 1px solid #ddd;
-  border-radius: 9px;
-  background: white;
-  cursor: pointer;
-  text-align: left;
-}
-
-.carte-employe:hover,
-.carte-employe.selectionne {
-  background: #f1f3f5;
-  border-color: #444;
-}
-
-.avatar-employe {
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  background: #212529;
-  color: white;
-  display: grid;
-  place-items: center;
-  font-weight: bold;
-}
-
-.avatar-employe.grand {
-  width: 52px;
-  height: 52px;
-}
-
-.infos-employe {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-
-.fleche {
-  font-size: 1.6rem;
-  color: #999;
-}
-
-.employe-selectionne-entete {
-  gap: 12px;
-  padding-bottom: 15px;
-  margin-bottom: 18px;
-  border-bottom: 1px solid #eee;
-}
-
-.carte-tache {
-  padding: 16px;
-  border: 1px solid #ddd;
-  border-radius: 10px;
-}
-
-.tache-entete {
-  justify-content: space-between;
-  align-items: flex-start;
-}
-
-.badge-statut {
-  padding: 5px 9px;
-  border-radius: 20px;
-  background: #fff3cd;
-  font-size: 0.8rem;
-}
-
-.badge-statut.complete,
-.etat-sous-tache.complete {
-  background: #198754;
-  color: white;
-}
-
-.infos-tache {
-  gap: 16px;
-  margin-top: 10px;
-  font-size: 0.85rem;
-}
-
-.commentaire-tache,
-.commentaire-sous-tache {
-  margin-top: 10px;
-  padding: 9px;
-  background: #f8f9fa;
-  border-radius: 7px;
-}
-
-.bloc-sous-taches {
-  margin-top: 16px;
-}
-
-.sous-tache {
-  gap: 10px;
-  padding: 10px 0;
-  border-top: 1px solid #eee;
-}
-
-.etat-sous-tache {
-  width: 21px;
-  height: 21px;
-  border: 2px solid #ccc;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-}
-
-.contenu-sous-tache {
-  flex: 1;
-}
-
-.etat-vide,
-.aucune-selection {
-  text-align: center;
-  color: #777;
-  padding: 50px 20px;
-}
-
-.aucune-selection {
-  padding-top: 150px;
-}
-
-@media (max-width: 850px) {
-  .historique-entete {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .historique-contenu {
-    grid-template-columns: 1fr;
-  }
-
-  .employes-section,
-  .taches-section {
-    min-height: auto;
-  }
-}
-</style>
