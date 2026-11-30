@@ -138,6 +138,16 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+   function getEmail() {
+    if (!token.value) return null
+
+    try {
+      return jwtDecode(token.value).email
+    } catch {
+      return null
+    }
+  }
+
   async function loadEmployes()
   {
       try {
@@ -177,8 +187,7 @@ export const useAuthStore = defineStore('auth', () => {
       })
 
       if (response.status !== 200 && response.status !== 201) {
-        errorMessage.value =
-          response.status + ': ' + response.message || 'Erreur lors de la connexion'
+        errorMessage.value = response.message || 'Erreur lors de la connexion'
       } else {
         const decodedToken = jwtDecode(response.data.token)
 
@@ -242,6 +251,7 @@ export const useAuthStore = defineStore('auth', () => {
     isUserEmploye,
     isUserEnAttente,
     getRole,
+    getEmail,
     getUserById,
     getEmployes,
     changePassword,
