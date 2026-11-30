@@ -10,9 +10,3 @@ import NavBar from './components/NavBar.vue';
 
   <RouterView />
 </template>
-
-<style scoped>
-img{
-  max-width: 90%;
-}
-</style>
