@@ -153,33 +153,3 @@ onUnmounted(() => {
   window.removeEventListener('afterprint', afterPrint)
 })
 </script>
-
-<style scoped>
-@media print {
-  .btn {
-    display: none !important;
-  }
-
-  .card-footer {
-    display: block !important;
-    break-inside: avoid;
-  }
-
-  textarea {
-    border: none;
-    resize: none;
-  }
-
-  .task-details {
-    display: block !important;
-    break-inside: avoid;
-  }
-
-  textarea {
-    border: none !important;
-    resize: none;
-    background: transparent !important;
-    color: black !important;
-  }
-}
-</style>
