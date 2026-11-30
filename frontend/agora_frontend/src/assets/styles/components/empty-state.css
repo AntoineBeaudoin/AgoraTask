@@ -1,0 +1,22 @@
+.empty-state {
+  padding: 70px 20px;
+  text-align: center;
+  color: var(--color-ink-muted);
+  font-size: var(--font-size-md);
+}
+
+.empty-state h2,
+.empty-state h3 {
+  margin-bottom: var(--space-1);
+  font-size: 1.125rem;
+  color: var(--color-ink);
+}
+
+.empty-state p {
+  max-width: 44ch;
+  margin: 0 auto;
+}
+
+.empty-state--tall {
+  padding-top: 150px;
+}

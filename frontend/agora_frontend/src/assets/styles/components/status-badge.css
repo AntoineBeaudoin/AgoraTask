@@ -1,0 +1,25 @@
+.status-badge {
+  display: inline-block;
+  padding: 6px 11px;
+  border-radius: var(--radius-pill);
+  background: var(--color-neutral-soft);
+  color: var(--color-neutral-ink);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status-badge--success {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-ink);
+}
+
+.status-badge--warning {
+  background: var(--color-warning-soft);
+  color: var(--color-ink);
+}
+
+.status-badge--danger {
+  background: var(--color-danger-soft);
+  color: var(--color-danger-ink);
+}
