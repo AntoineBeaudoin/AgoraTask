@@ -16,6 +16,17 @@ function cleanComment(value) {
   return text === "" ? null : text;
 }
 
+function isFutureWorkDay(date) {
+  const now = new Date();
+
+  const today = [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, "0"),
+    String(now.getDate()).padStart(2, "0"),
+  ].join("-");
+
+  return date > today;
+}
 
 /**
  * Retrouve la journée de travail associée à un employé.
@@ -111,6 +122,13 @@ export async function submitDay(req, res, next) {
       });
     }
 
+    if (isFutureWorkDay(day.date)) {
+      return res.status(403).json({
+        status: 403,
+        message: "Impossible de soumettre une journée dans le futur.",
+      });
+    }
+
     if (day.isSubmitted) {
       return res.status(409).json({
         status: 409,
@@ -151,7 +169,7 @@ export async function submitDay(req, res, next) {
           const taskUpdates = {
             comment: cleanComment(submittedTask.comment || ""),
           };
-         
+
           if (submittedTask.isCompleted !== undefined) {
             taskUpdates.isCompleted = submittedTask.isCompleted === true;
           }
@@ -222,11 +240,21 @@ export async function saveDay(req, res, next) {
     const day = await work_day.findOne({
       where: { id: req.params.id, accountId: req.user.id },
     });
+
+
     if (!day) {
       return res
         .status(404)
         .json({ status: 404, message: "Journée introuvable." });
     }
+
+    if (isFutureWorkDay(day.date)) {
+      return res.status(403).json({
+        status: 403,
+        message: "Impossible de sauvegarder une journée dans le futur.",
+      });
+    }
+
     if (day.isSubmitted) {
       return res
         .status(409)
