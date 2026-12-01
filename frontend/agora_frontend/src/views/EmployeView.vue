@@ -48,7 +48,8 @@
           <div class="d-flex justify-content-between align-items-center">
             <div class="form-check d-flex align-items-center gap-2">
               <input class="form-check-input" type="checkbox" :id="'task-' + task.tacheAFaireId"
-                v-model="task.isCompleted" @change="toggleTaskCompletion(task)" />
+                v-model="task.isCompleted" :disabled="isFutureDate || taskStore.isDaySubmitted"
+                 @change="toggleTaskCompletion(task)" />
 
               <label class="form-check-label" :for="'task-' + task.tacheAFaireId">
                 {{ task.title }}
@@ -85,7 +86,8 @@
 
               <textarea class="form-control form-control-sm" rows="2" maxlength="1000"
                 placeholder="Commentaire sur cette tâche" :id="'comment-' + task.tacheAFaireId"
-                v-model="task.commentaire" @change="save"></textarea>
+                v-model="task.commentaire" :readonly="isFutureDate || taskStore.isDaySubmitted"
+                 @change="save"></textarea>
             </div>
           </div>
 
@@ -93,14 +95,15 @@
             <div class="d-flex align-items-center gap-2">
               <div class="form-check mb-0">
                 <input class="form-check-input" type="checkbox" :id="'sub-' + subKey(task, sub)"
-                  v-model="sub.isCompleted" @change="toggleSubTaskCompletion(task)" />
+                  v-model="sub.isCompleted" :disabled="isFutureDate || taskStore.isDaySubmitted"
+                  @change="toggleSubTaskCompletion(task)" />
                 <label class="form-check-label" :for="'sub-' + subKey(task, sub)">
                   {{ sub.titre }}
                 </label>
               </div>
 
               <button type="button" class="btn btn-outline-success btn-sm" :aria-expanded="isSubCommentOpen(task, sub)"
-                @click="toggleSubComment(task, sub)">
+                :disabled="isFutureDate || taskStore.isDaySubmitted" @click="toggleSubComment(task, sub)">
                 {{ isSubCommentOpen(task, sub) ? 'Masquer' : 'Commenter' }}
               </button>
             </div>
@@ -112,7 +115,8 @@
 
               <textarea class="form-control form-control-sm" rows="2" maxlength="1000"
                 placeholder="Commentaire sur cette sous-tâche" :id="'sub-comment-' + subKey(task, sub)"
-                v-model="sub.commentaire" @change="save"></textarea>
+                v-model="sub.commentaire" :readonly="isFutureDate || taskStore.isDaySubmitted"
+                 @change="save"></textarea>
             </div>
           </div>
         </div>
@@ -127,11 +131,13 @@
       <div class="card-footer">
         <label for="dailyComment" class="form-label">Commentaire de la journée</label>
         <textarea class="form-control" rows="2" maxlength="1000" id="dailyComment" name="dailyComment"
-          v-model="taskStore.dailyComment" @change="save"></textarea>
+          v-model="taskStore.dailyComment" :readonly="isFutureDate || taskStore.isDaySubmitted"
+           @change="save"></textarea>
       </div>
 
       <div v-if="!taskStore.isDaySubmitted" class="d-flex justify-content-center gap-2 mt-4">
-        <button type="submit" class="btn btn-success" id="btn-soumettre" :disabled="saving || !validation.valid">
+        <button type="submit" v-if="!taskStore.isDaySubmitted && !isFutureDate"
+        class="btn btn-success" id="btn-soumettre" :disabled="saving || !validation.valid">
           Soumettre
         </button>
       </div>
@@ -177,6 +183,8 @@ const printing = ref(false)
 
 const today = todayString()
 const selectedDate = ref(today)
+
+const isFutureDate = computed(() => selectedDate.value > today)
 
 function getSundayOfCurrentWeek(dateString) {
   const [year, month, day] = dateString.split('-').map(Number)
@@ -532,6 +540,23 @@ h1 {
 .form-check-input:checked {
   background-color: #198754;
   border-color: #198754;
+}
+
+.form-check-input:disabled {
+  background-color: #e9ecef !important;
+  border-color: #adb5bd !important;
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.form-check-input:disabled:checked {
+  background-color: #198754 !important;
+  border-color: #198754 !important;
+}
+
+.form-check-input:disabled:indeterminate {
+  background-color: #198754 !important;
+  border-color: #198754 !important;
 }
 
 .form-check-input:focus {
