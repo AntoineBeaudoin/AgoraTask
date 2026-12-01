@@ -13,6 +13,7 @@
     "start": "node app.mjs",
     "start:local": "node --env-file=.env app.mjs",
     "dev": "nodemon --exec \"node -r dotenv/config\" app.mjs",
+    "pretest": "node --input-type=module -e \"process.env.NODE_ENV='test'; const {default:bd}=await import('./models/bd.mjs'); await import('./models/bd_index.mjs'); const [[r]]=await bd.query('SELECT current_database() AS name'); if(r.name.toLowerCase()!=='agorabd_test') throw Error('Mauvaise BD : '+r.name); await bd.sync({force:false}); await bd.close();\"",
     "test": "vitest run --no-file-parallelism",
     "test:watch": "vitest --no-file-parallelism"
   },
