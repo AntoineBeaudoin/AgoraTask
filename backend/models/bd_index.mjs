@@ -13,6 +13,8 @@ import { task_priority } from "./task_priority.mjs";
 import { work_day } from "./work_day.mjs";
 import { work_day_task } from "./work_day_task.mjs";
 import { work_day_sub_task } from "./work_day_sub_task.mjs";
+import { JourneesActivite } from "./journees_activite.mjs";
+import { planning_semaine } from "./planning_semaine.mjs";
 
 Task.hasMany(TaskImage, {
   foreignKey: "taskId",
@@ -127,6 +129,22 @@ work_day.belongsTo(Compte, {
   as: "account",
 });
 
+// Template hebdomadaire (1 compte : 0 ou 1 configuration, cle primaire compteId).
+Compte.hasOne(JourneesActivite, {
+  foreignKey: "compteId",
+  as: "journeesActivite",
+  onDelete: "CASCADE",
+});
+JourneesActivite.belongsTo(Compte, { foreignKey: "compteId", as: "compte" });
+
+// Le poste du jour est indépendant du poste habituel du compte.
+Poste.hasMany(work_day, {
+  foreignKey: "posteId",
+  as: "workDays",
+  onDelete: "SET NULL",
+});
+work_day.belongsTo(Poste, { foreignKey: "posteId", as: "posteDuJour" });
+
 //Relation between workday and task/subtask
 work_day.hasMany(work_day_task, {
   foreignKey: "workDayId",
@@ -216,4 +234,6 @@ export {
   work_day,
   work_day_task,
   work_day_sub_task,
+  JourneesActivite,
+  planning_semaine,
 };
