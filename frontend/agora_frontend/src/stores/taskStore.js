@@ -74,7 +74,14 @@ export const useTaskStore = defineStore('tasks', {
           throw new Error(`HTTP ${response ? response.status : 'erreur'}`)
         }
 
-        this.myTasks = response.data.tasks
+        this.myTasks = (response.data.tasks ?? []).map(task => ({
+          ...task,
+          commentaire: task.comment ?? '',
+          sousTaches: (task.sousTaches ?? []).map(sub => ({
+            ...sub,
+            commentaire: sub.comment ?? '',
+          })),
+        }))
         this.workDayId = response.data.workDayId
         this.isDaySubmitted = response.data.isDaySubmitted
         this.dailyComment = response.data.dailyComment ?? ''
@@ -97,28 +104,39 @@ export const useTaskStore = defineStore('tasks', {
       }
     },
 
+
     async saveProgress() {
       if (this.isDaySubmitted) return false
-      const workDayId = this.myTasks[0]?.workDayId
+
+      // Utiliser workDayId directement, même si la journée
+      // ne contient aucune tâche.
+      const workDayId = this.workDayId
       if (!workDayId) return false
 
       const tasks = this.myTasks.map((task) => ({
         id: task.tacheAFaireId,
         isCompleted: task.isCompleted === true,
+        comment: task.commentaire ?? '',
         subTasks: (task.sousTaches || []).map((sub) => ({
           id: sub.workDaySubTaskId,
           isCompleted: sub.isCompleted === true,
+          comment: sub.commentaire ?? '',
         })),
       }))
 
       try {
         const response = await apiFetch(`/work_day/${workDayId}`, {
           method: 'PATCH',
-          body: JSON.stringify({ tasks }),
+          body: JSON.stringify({
+            comment: this.dailyComment,
+            tasks,
+          }),
         })
+
         if (!response || response.status !== 200) {
           throw new Error(`HTTP ${response ? response.status : 'erreur'}`)
         }
+
         return true
       } catch (err) {
         console.log(err)
