@@ -5,7 +5,7 @@
       <div class="calendar-controls d-flex align-items-center justify-content-center gap-3">
 
         <button type="button" class="btn btn-outline-success calendar-nav" aria-label="Jour précédent"
-          @click="changeDate(-1)">
+          :disabled="selectedDate <= today" @click="changeDate(-1)">
           <i class="bi bi-chevron-left"></i>
         </button>
 
@@ -41,14 +41,14 @@
     </p>
 
     <form v-else class="mx-auto" @submit.prevent="submit"
-      @reset.prevent="taskStore.loadEmployeeInterface(selectedDate)">
+      @reset.prevent="loadSelectedDay(selectedDate)">
       <div v-for="task in taskStore.myTasks" :key="task.tacheAFaireId" class="card mb-3">
 
         <div class="card-body">
           <div class="d-flex justify-content-between align-items-center">
             <div class="form-check d-flex align-items-center gap-2">
-              <input class="form-check-input" type="checkbox" :id="'task-' + task.tacheAFaireId" v-model="task.isCompleted"
-               @change="toggleTaskCompletion(task)" />
+              <input class="form-check-input" type="checkbox" :id="'task-' + task.tacheAFaireId"
+                v-model="task.isCompleted" @change="toggleTaskCompletion(task)" />
 
               <label class="form-check-label" :for="'task-' + task.tacheAFaireId">
                 {{ task.title }}
@@ -85,7 +85,7 @@
 
               <textarea class="form-control form-control-sm" rows="2" maxlength="1000"
                 placeholder="Commentaire sur cette tâche" :id="'comment-' + task.tacheAFaireId"
-                v-model="task.commentaire"></textarea>
+                v-model="task.commentaire" @change="save"></textarea>
             </div>
           </div>
 
@@ -112,7 +112,7 @@
 
               <textarea class="form-control form-control-sm" rows="2" maxlength="1000"
                 placeholder="Commentaire sur cette sous-tâche" :id="'sub-comment-' + subKey(task, sub)"
-                v-model="sub.commentaire"></textarea>
+                v-model="sub.commentaire" @change="save"></textarea>
             </div>
           </div>
         </div>
@@ -127,7 +127,7 @@
       <div class="card-footer">
         <label for="dailyComment" class="form-label">Commentaire de la journée</label>
         <textarea class="form-control" rows="2" maxlength="1000" id="dailyComment" name="dailyComment"
-          v-model="taskStore.dailyComment"></textarea>
+          v-model="taskStore.dailyComment" @change="save"></textarea>
       </div>
 
       <div v-if="!taskStore.isDaySubmitted" class="d-flex justify-content-center gap-2 mt-4">
@@ -157,7 +157,8 @@ import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from
 import { useTaskStore } from '@/stores/taskStore.js'
 import { useAuthStore } from '@/stores/auth'
 import { useModalStore } from '@/stores/modalStore.js'
-import { todayString } from '@/utils/dateHelpers'
+import { useWorkWeekStore } from '@/stores/workWeekStore'
+import { todayString, addDays } from '@/utils/dateHelpers'
 import TaskDescriptionModal from '@/components/tasks/TaskDescriptionModal.vue'
 import TaskPdfPreview from '@/components/tasks/TaskPdfPreview.vue'
 import TaskExternalLinks from '@/components/tasks/TaskExternalLinks.vue'
@@ -166,6 +167,7 @@ import 'bootstrap-icons/font/bootstrap-icons.css'
 const taskStore = useTaskStore()
 const authStore = useAuthStore()
 const modalStore = useModalStore()
+const workWeekStore = useWorkWeekStore()
 const detailledTasks = reactive(new Set())
 const openSubComments = reactive(new Set())
 const openTaskComments = reactive(new Set())
@@ -176,7 +178,16 @@ const printing = ref(false)
 const today = todayString()
 const selectedDate = ref(today)
 
-const maxSelectableDate = addDays(today, 7)
+function getSundayOfCurrentWeek(dateString) {
+  const [year, month, day] = dateString.split('-').map(Number)
+  const date = new Date(year, month - 1, day)
+
+  const daysUntilSunday = (7 - date.getDay()) % 7
+
+  return addDays(dateString, daysUntilSunday)
+}
+
+const maxSelectableDate = getSundayOfCurrentWeek(today)
 
 const formattedSelectedDate = computed(() => {
   const [year, month, day] = selectedDate.value.split('-')
@@ -192,21 +203,9 @@ const formattedSelectedDate = computed(() => {
   return formatted.charAt(0).toUpperCase() + formatted.slice(1)
 })
 
-function addDays(dateString, amount) {
-  const [year, month, day] = dateString.split('-').map(Number)
-  const date = new Date(year, month - 1, day)
-
-  date.setDate(date.getDate() + amount)
-
-  const y = date.getFullYear()
-  const m = String(date.getMonth() + 1).padStart(2, '0')
-  const d = String(date.getDate()).padStart(2, '0')
-
-  return `${y}-${m}-${d}`
-}
-
 function changeDate(amount) {
   const newDate = addDays(selectedDate.value, amount)
+
   if (newDate < today || newDate > maxSelectableDate) return
 
   selectedDate.value = newDate
@@ -216,6 +215,59 @@ function selectDate(date) {
   if (!date || date < today || date > maxSelectableDate) return
 
   selectedDate.value = date
+}
+
+async function loadSelectedDay(date) {
+  if (date === today) {
+    await taskStore.loadEmployeeInterface(date)
+    return
+  }
+
+  await workWeekStore.loadMyWeek(date)
+
+  const workDay = await workWeekStore.getMyWorkDayFromWeek(date)
+
+  if (!workDay) {
+    taskStore.myTasks = []
+    taskStore.workDayId = null
+    taskStore.dailyComment = ''
+    taskStore.isDaySubmitted = false
+    taskStore.myTasksLoaded = true
+    return
+  }
+
+  taskStore.workDayId = workDay.id
+  taskStore.dailyComment = workDay.comment ?? ''
+  taskStore.isDaySubmitted = workDay.isSubmitted
+
+  taskStore.myTasks = (workDay.tasks ?? [])
+    .filter(workDayTask => workDayTask.task && !workDayTask.task.archived)
+    .map(workDayTask => ({
+      ...workDayTask.task,
+
+      tacheAFaireId: workDayTask.id,
+      workDayId: workDay.id,
+      isCompleted: workDayTask.isCompleted,
+      commentaire: workDayTask.comment ?? '',
+
+      heureDebut: workDayTask.occurrence?.heureDebut ?? '',
+      heureFin: workDayTask.occurrence?.heureFin ?? '',
+
+      sousTaches: (workDayTask.subTasks ?? [])
+        .filter(workDaySubTask => workDaySubTask.subTask)
+        .map(workDaySubTask => ({
+          ...workDaySubTask.subTask,
+
+          id: workDaySubTask.subTask.id,
+          workDaySubTaskId: workDaySubTask.id,
+          titre: workDaySubTask.subTask.titre,
+          description: workDaySubTask.subTask.description,
+          isCompleted: workDaySubTask.isCompleted,
+          commentaire: workDaySubTask.comment ?? '',
+        })),
+    }))
+
+  taskStore.myTasksLoaded = true
 }
 
 const validation = computed(() =>
@@ -303,15 +355,25 @@ watch(selectedDate, async (newDate, oldDate) => {
   openSubComments.clear()
   openTaskComments.clear()
 
-  await taskStore.loadEmployeeInterface(newDate)
+  if (!taskStore.isDaySubmitted && taskStore.workDayId) {
+    await taskStore.saveProgress()
+  }
+
+  await loadSelectedDay(newDate)
 })
 
 watch(
   () => taskStore.myTasks,
   (tasks) => {
     for (const task of tasks ?? []) {
+      if (task.commentaire) {
+        openTaskComments.add(task.tacheAFaireId)
+      }
+
       for (const sub of task.sousTaches ?? []) {
-        if (sub.commentaire) openSubComments.add(subKey(task, sub))
+        if (sub.commentaire) {
+          openSubComments.add(subKey(task, sub))
+        }
       }
     }
   },
@@ -407,7 +469,7 @@ function handleKeydown(event) {
 
 onMounted(async () => {
   await taskStore.loadTasks()
-  await taskStore.loadEmployeeInterface(selectedDate.value)
+  await loadSelectedDay(selectedDate.value)
 
   window.addEventListener('keydown', handleKeydown)
   window.addEventListener('afterprint', afterPrint)
