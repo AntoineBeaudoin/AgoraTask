@@ -11,6 +11,7 @@ import {
 } from "../models/bd_index.mjs";
 import { validerDate } from "../utils/dateHelpers.mjs";
 import { createHttpError } from "../utils/taskHelpers.mjs";
+import { Op } from "sequelize";
 
 function validateWeekDates(beginningDate, endDate, next) {
   if (!validerDate(beginningDate, next)) return false;
