@@ -13,6 +13,10 @@ import { task_priority } from "./task_priority.mjs";
 import { work_day } from "./work_day.mjs";
 import { work_day_task } from "./work_day_task.mjs";
 import { work_day_sub_task } from "./work_day_sub_task.mjs";
+import { printed_form } from "./printed_form.mjs";
+import { form_scan } from "./form_scan.mjs";
+import { form_scan_page } from "./form_scan_page.mjs";
+import { form_scan_result } from "./form_scan_result.mjs";
 
 Task.hasMany(TaskImage, {
   foreignKey: "taskId",
@@ -177,6 +181,87 @@ sous_tache.hasMany(work_day_sub_task, {
   onDelete: "RESTRICT",
 });
 
+// Relations for paper form printing and scanning
+work_day.hasMany(printed_form, {
+  foreignKey: "workDayId",
+  as: "printedForms",
+  onDelete: "CASCADE",
+});
+printed_form.belongsTo(work_day, {
+  foreignKey: "workDayId",
+  as: "workDay",
+});
+
+Compte.hasMany(printed_form, {
+  foreignKey: "accountId",
+  as: "printedForms",
+  onDelete: "CASCADE",
+});
+printed_form.belongsTo(Compte, {
+  foreignKey: "accountId",
+  as: "account",
+});
+
+printed_form.hasMany(form_scan, {
+  foreignKey: "printedFormId",
+  as: "scans",
+  onDelete: "SET NULL",
+});
+form_scan.belongsTo(printed_form, {
+  foreignKey: "printedFormId",
+  as: "printedForm",
+});
+
+work_day.hasMany(form_scan, {
+  foreignKey: "workDayId",
+  as: "scans",
+  onDelete: "SET NULL",
+});
+form_scan.belongsTo(work_day, {
+  foreignKey: "workDayId",
+  as: "workDay",
+});
+
+Compte.hasMany(form_scan, {
+  foreignKey: "accountId",
+  as: "formScans",
+  onDelete: "CASCADE",
+});
+form_scan.belongsTo(Compte, {
+  foreignKey: "accountId",
+  as: "account",
+});
+
+form_scan.hasMany(form_scan_page, {
+  foreignKey: "formScanId",
+  as: "pages",
+  onDelete: "CASCADE",
+});
+form_scan_page.belongsTo(form_scan, {
+  foreignKey: "formScanId",
+  as: "scan",
+});
+
+form_scan.hasMany(form_scan_result, {
+  foreignKey: "formScanId",
+  as: "results",
+  onDelete: "CASCADE",
+});
+form_scan_result.belongsTo(form_scan, {
+  foreignKey: "formScanId",
+  as: "scan",
+});
+
+form_scan_page.hasMany(form_scan_result, {
+  foreignKey: "formScanPageId",
+  as: "results",
+  onDelete: "CASCADE",
+});
+form_scan_result.belongsTo(form_scan_page, {
+  foreignKey: "formScanPageId",
+  as: "page",
+});
+
 let schemaEnsuredPromise = null;
 const originalAuthenticate = bd.authenticate.bind(bd);
 
@@ -186,6 +271,10 @@ async function ensureTaskSchema() {
   );
   await TaskDocument.sync();
   await TaskLink.sync();
+  await printed_form.sync();
+  await form_scan.sync();
+  await form_scan_page.sync();
+  await form_scan_result.sync();
 }
 
 bd.authenticate = async function (...args) {
@@ -213,4 +302,8 @@ export {
   work_day,
   work_day_task,
   work_day_sub_task,
+  printed_form,
+  form_scan,
+  form_scan_page,
+  form_scan_result,
 };
