@@ -8,7 +8,7 @@ import {
   work_day_sub_task,
 } from "../models/bd_index.mjs";
 import { validerDate } from "../utils/dateHelpers.mjs";
-
+import { createHttpError } from "../utils/taskHelpers.mjs";
 export async function getEmployeEnService(req, res, next) {
   try {
     const { date } = req.query;
@@ -84,6 +84,7 @@ export async function getEmployeTaches(req, res, next) {
         id: wt.id,
         isCompleted: wt.isCompleted,
         commentaire: wt.comment,
+        commentImages: wt.commentImages ?? [],
         occurrence_de_tache: {
           ...(wt.occurrence ? wt.occurrence.toJSON() : {}),
           task: wt.task,
@@ -97,6 +98,7 @@ export async function getEmployeTaches(req, res, next) {
             SousTachesAFaire: {
               isCompleted: s.isCompleted,
               commentaire: s.comment,
+              commentImages: s.commentImages ?? [],
             },
           })),
       }));
