@@ -1,0 +1,29 @@
+
+.planning-header { display: grid; gap: 18px; margin-bottom: 22px; }
+.week-toolbar, .day-toolbar { display:flex; flex-wrap: wrap; gap: 18px; align-items:center; justify-content:space-between; border:1px solid #dfe5e1; background: white; border-radius:14px; padding:20px 24px; }
+.week-toolbar { border-top: 4px solid #13834e; }
+.week-navigation { display:flex; gap: 18px; align-items:center; }
+.week-navigation h2, .day-selected h3 { margin: 3px 0 0; font-size: 1.45rem; color:#1c2923; font-weight: 750; }
+.day-selected h3 { text-transform: capitalize; font-size: 1.18rem; }
+.planning-caption { color: #6f7d76; font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.week-arrow { display:grid; place-items:center; width:37px; height:42px; background:#f5f7f6; color:#1c2923; border:1px solid #dbe2dd; border-radius:9px; font-size: 1.75rem; cursor:pointer; }
+.week-arrow:disabled { opacity:.45; }
+.day-switch { display:flex; flex-wrap:wrap; gap:5px; }
+.day-switch button { display:grid; gap:4px; place-items:center; width:47px; min-height:56px; border:1px solid #dde5de; border-radius:8px; background:#f7f9f7; cursor:pointer; color:#39463d; }
+.day-switch button.selected { background: #147d4e; border-color:#147d4e; color:white; }
+.day-switch small { font-size: .72rem; }.day-switch strong { font-size: .95rem; }
+.day-toolbar .btn { max-width: 280px; }
+@media (max-width: 900px) { .week-toolbar, .day-toolbar { padding:16px; }.day-toolbar .btn { max-width:none; width:100%; } }
+@media (max-width: 560px) { .week-navigation h2 { font-size:1.1rem; }.day-switch button { width:40px; min-height:49px; } }
+
+.day-stepper { display:flex; align-items:center; flex-wrap:wrap; gap:7px; }
+.day-arrow { display:grid; place-items:center; width:29px; height:42px; padding:0; font-size:1.5rem; background:#fff; color:#165b3a; border:1px solid #cddbd2; border-radius:8px; cursor:pointer; }
+.day-arrow:disabled { opacity:.3; cursor:not-allowed; }
+
+/* Les styles scoped du parent ne s'appliquent pas à l'intérieur du composant enfant. */
+.planning-header .btn { border: 0; border-radius: 9px; padding: 12px 16px; cursor: pointer; font-weight: 650; }
+.planning-header .btn:disabled { opacity: .4; cursor: not-allowed; }
+.planning-header .btn-green { background: #168451; color: #fff; }
+.planning-header .btn-green:hover:not(:disabled) { background: #11673f; }
+.planning-header .btn-dark-action { background: #212529; color: #fff; }
+.planning-header .btn-dark-action:hover:not(:disabled) { background: #353b40; }

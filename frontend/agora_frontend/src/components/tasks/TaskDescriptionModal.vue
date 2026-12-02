@@ -79,7 +79,10 @@
                       }}
                     </p>
                     <div class="d-flex justify-content-between">
-                      <p><strong>Priorité:</strong> {{ occ.priority?.task_priority ?? 'Non définie' }}</p>
+                      <p>
+                        <strong>Priorité:</strong>
+                        {{ occ.priority?.task_priority ?? 'Non définie' }}
+                      </p>
                     </div>
                   </div>
                   <div class="col-sm-6 border-1 border-dark border-start">

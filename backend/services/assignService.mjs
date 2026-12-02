@@ -1,3 +1,5 @@
+import { creerPlanningService } from "./planningService.mjs";
+
 export class AssignError extends Error {
   constructor(statusCode, message) {
     super(message);
@@ -234,7 +236,7 @@ export function creerAssignService({ models, bd, Op }) {
         {
           model: work_day_task,
           as: "tasks",
-          required: true,
+          required: false,
           include: [
             { model: Task, as: "task" },
             {
@@ -249,6 +251,7 @@ export function creerAssignService({ models, bd, Op }) {
             },
           ],
         },
+        { model: Poste, as: "posteDuJour", attributes: ["id", "nom"], required: false },
       ],
       order: [["accountId", "ASC"]],
     });
@@ -285,74 +288,10 @@ export function creerAssignService({ models, bd, Op }) {
     return { employes, taches, priorites };
   }
 
+  // Route historique maintenue pour le frontend actuel, désormais limitée
+  // aux work_day existants de la journée (et à leur poste propre).
   async function assignerAutomatiquement(date) {
-    const jour = jourDeSemaine(date);
-    return bd.transaction(async (transaction) => {
-      const supprimees = await supprimerAnciennesAssignationsAutomatiques(
-        date,
-        transaction,
-      );
-      const employes = await Compte.findAll({
-        where: {
-          IsArchived: false,
-          role: "personnel_de_terrain",
-          posteId: { [Op.ne]: null },
-        },
-        include: [
-          {
-            model: Poste,
-            as: "poste",
-            required: true,
-            where: { archived: false },
-            include: [
-              {
-                model: Task,
-                as: "tasks",
-                required: false,
-                where: { archived: false },
-                through: { attributes: [] },
-                include: [
-                  {
-                    model: occurrence_de_tache,
-                    as: "occurrences",
-                    required: false,
-                  },
-                  { model: sous_tache, as: "sous_taches", required: false },
-                ],
-              },
-            ],
-          },
-        ],
-        transaction,
-      });
-      let creees = 0;
-      let ignorees = 0;
-      for (const employe of employes) {
-        for (const tache of employe.poste?.tasks ?? []) {
-          const horaires = horairesParPriorite(tache.occurrences ?? [], jour);
-          if (!horaires.length) {
-            ignorees++;
-            continue;
-          }
-          let creee = null;
-          for (const horaire of horaires) {
-            creee = await creerAssignation({
-              accountId: employe.id,
-              date,
-              taskId: tache.id,
-              horaire,
-              sousTaches: tache.sous_taches ?? [],
-              isAutomatic: true,
-              transaction,
-            });
-            if (creee) break;
-          }
-          if (creee) creees++;
-          else ignorees++;
-        }
-      }
-      return { supprimees, creees, ignorees };
-    });
+    return planning.regenererJournee(date);
   }
 
   async function assignerManuellement({
@@ -370,6 +309,7 @@ export function creerAssignService({ models, bd, Op }) {
       );
     }
     return bd.transaction(async (transaction) => {
+      await planning.verrouillerSemaine(date, transaction);
       const [employe, tache, horaire] = await Promise.all([
         Compte.findOne({
           where: { id: accountId, IsArchived: false },
@@ -389,6 +329,14 @@ export function creerAssignService({ models, bd, Op }) {
           403,
           "Seul un employé de terrain peut recevoir une tâche.",
         );
+      }
+      // Le manuel n'ajoute pas implicitement un employé absent de l'horaire.
+      // L'ajout exceptionnel passe par POST /employees/day.
+      const presence = await work_day.findOne({
+        where: { accountId, date }, transaction,
+      });
+      if (!presence) {
+        throw new AssignError(409, "Ajoutez d'abord cet employé à l'horaire du jour.");
       }
       plageHoraire(horaire);
       const sousTaches = await sous_tache.findAll({
@@ -441,7 +389,7 @@ export function creerAssignService({ models, bd, Op }) {
     if (!workDayTaskId || !occurrenceId)
       throw new AssignError(400, "Assignation et horaire obligatoires.");
     return bd.transaction(async (transaction) => {
-      const affectation = await work_day_task.findByPk(workDayTaskId, {
+      let affectation = await work_day_task.findByPk(workDayTaskId, {
         transaction,
       });
       if (!affectation) throw new AssignError(404, "Assignation introuvable.");
@@ -454,6 +402,11 @@ export function creerAssignService({ models, bd, Op }) {
       ]);
       if (!jour || !horaire)
         throw new AssignError(404, "Journée ou horaire introuvable.");
+      await planning.verrouillerSemaine(jour.date, transaction);
+      affectation = await work_day_task.findByPk(workDayTaskId, {
+        transaction, lock: transaction.LOCK.UPDATE,
+      });
+      if (!affectation) throw new AssignError(404, "Assignation supprimée entre-temps.");
       await verrouillerJour(jour, transaction);
       const conflit = await trouverConflit(
         jour.id,
@@ -476,10 +429,17 @@ export function creerAssignService({ models, bd, Op }) {
     if (!workDayTaskId)
       throw new AssignError(400, "Une assignation est obligatoire.");
     return bd.transaction(async (transaction) => {
-      const affectation = await work_day_task.findByPk(workDayTaskId, {
+      let affectation = await work_day_task.findByPk(workDayTaskId, {
         transaction,
       });
       if (!affectation) throw new AssignError(404, "Assignation introuvable.");
+      const jour = await work_day.findByPk(affectation.workDayId, { transaction });
+      if (!jour) throw new AssignError(404, "Journée introuvable.");
+      await planning.verrouillerSemaine(jour.date, transaction);
+      affectation = await work_day_task.findByPk(workDayTaskId, {
+        transaction, lock: transaction.LOCK.UPDATE,
+      });
+      if (!affectation) throw new AssignError(404, "Assignation supprimée entre-temps.");
       await work_day_sub_task.destroy({
         where: { workDayTaskId: affectation.id },
         transaction,
@@ -492,7 +452,13 @@ export function creerAssignService({ models, bd, Op }) {
     });
   }
 
+  const planning = creerPlanningService({
+    models, bd, Op, AssignError, creerAssignation,
+    supprimerAutomatiques: supprimerAnciennesAssignationsAutomatiques,
+  });
+
   return {
+    ...planning,
     listerJournee,
     listerChoix,
     assignerAutomatiquement,
