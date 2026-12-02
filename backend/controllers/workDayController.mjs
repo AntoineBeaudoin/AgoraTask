@@ -1,4 +1,9 @@
 import bd from "../models/bd.mjs";
+import multer from "multer";
+import { randomUUID } from "node:crypto";
+import * as fs from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   Task,
   occurrence_de_tache,
@@ -15,7 +20,6 @@ function cleanComment(value) {
   const text = value.trim().slice(0, 1000);
   return text === "" ? null : text;
 }
-
 
 /**
  * Retrouve la journée de travail associée à un employé.
@@ -151,7 +155,7 @@ export async function submitDay(req, res, next) {
           const taskUpdates = {
             comment: cleanComment(submittedTask.comment || ""),
           };
-         
+
           if (submittedTask.isCompleted !== undefined) {
             taskUpdates.isCompleted = submittedTask.isCompleted === true;
           }
@@ -205,7 +209,6 @@ export async function submitDay(req, res, next) {
     next(err);
   }
 }
-
 
 /**
  * Sauvegarde le progrès de la journée de travail d'un employé.
@@ -285,5 +288,282 @@ export async function saveDay(req, res, next) {
     });
   } catch (err) {
     next(err);
+  }
+}
+
+const IMAGE_ROOT = fileURLToPath(
+  new URL("../uploads/comments/", import.meta.url),
+);
+
+const IMAGE_NAME = /^[0-9a-f-]{36}\.(jpg|png|webp)$/;
+const MAX_IMAGES = 10;
+const MAX_FILES_PER_REQUEST = 5;
+const MAX_FILE_SIZE = MAX_FILES_PER_REQUEST * 1024 * 1024;
+
+const uploader = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: MAX_FILE_SIZE,
+    files: MAX_FILES_PER_REQUEST,
+  },
+}).array("images", MAX_FILES_PER_REQUEST);
+
+export function recevoirImages(req, res, next) {
+  uploader(req, res, (error) => {
+    if (!error) return next();
+
+    const code = error.code === "LIMIT_FILE_SIZE" ? 413 : 400;
+
+    return res.status(code).json({
+      message: "Téléversement refusé : " + error.message,
+    });
+  });
+}
+
+function extensionImage(buffer) {
+  if (
+    buffer.length >= 3 &&
+    buffer[0] === 0xff &&
+    buffer[1] === 0xd8 &&
+    buffer[2] === 0xff
+  ) {
+    return "jpg";
+  }
+
+  if (
+    buffer.length >= 8 &&
+    buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+  ) {
+    return "png";
+  }
+
+  if (
+    buffer.length >= 12 &&
+    buffer.toString("ascii", 0, 4) === "RIFF" &&
+    buffer.toString("ascii", 8, 12) === "WEBP"
+  ) {
+    return "webp";
+  }
+
+  return null;
+}
+
+function dossier(type, id) {
+  return path.join(IMAGE_ROOT, type, String(id));
+}
+
+async function trouverCible(req, transaction, modification = false) {
+  const type = req.params.type;
+  const id = Number(req.params.id);
+
+  const modeles = {
+    day: work_day,
+    task: work_day_task,
+    subtask: work_day_sub_task,
+  };
+
+  if (!modeles[type] || !Number.isSafeInteger(id) || id < 1) {
+    throw createHttpError("Type ou identifiant invalide.", 400);
+  }
+
+  const options = transaction
+    ? { transaction, lock: transaction.LOCK.UPDATE }
+    : {};
+
+  const cible = await modeles[type].findByPk(id, options);
+
+  if (!cible) {
+    throw createHttpError("Commentaire introuvable.", 404);
+  }
+
+  let jour;
+
+  if (type === "day") {
+    jour = cible;
+  } else if (type === "task") {
+    jour = await work_day.findByPk(cible.workDayId, {
+      transaction,
+    });
+  } else {
+    const tache = await work_day_task.findByPk(cible.workDayTaskId, {
+      transaction,
+    });
+
+    jour = tache && (await work_day.findByPk(tache.workDayId, { transaction }));
+  }
+
+  if (!jour) {
+    throw createHttpError("Journée introuvable.", 404);
+  }
+
+  const proprietaire = Number(jour.accountId) === Number(req.user?.id);
+
+  const responsable = ["administrateur", "coordonnateur"].includes(
+    req.user?.role,
+  );
+
+  if (!proprietaire && !responsable) {
+    throw createHttpError("Accès interdit.", 403);
+  }
+
+  if (modification && !proprietaire) {
+    throw createHttpError("Seul l'employé peut modifier ses photos.", 403);
+  }
+
+  if (modification && jour.isSubmitted) {
+    throw createHttpError("Journée déjà soumise.", 409);
+  }
+
+  return { cible, type, id };
+}
+
+export async function ajouterImagesCommentaire(req, res, next) {
+  const fichiersCrees = [];
+
+  try {
+    if (!req.files?.length) {
+      throw createHttpError("Sélectionne au moins une image.", 400);
+    }
+
+    const extensions = req.files.map((file) => extensionImage(file.buffer));
+
+    if (extensions.some((extension) => !extension)) {
+      throw createHttpError("Formats acceptés : JPEG, PNG et WebP.", 400);
+    }
+
+    const images = await bd.transaction(async (transaction) => {
+      const { cible, type, id } = await trouverCible(req, transaction, true);
+
+      const existantes = Array.isArray(cible.commentImages)
+        ? cible.commentImages
+        : [];
+
+      if (existantes.length + req.files.length > MAX_IMAGES) {
+        throw createHttpError("Maximum 10 images par commentaire.", 422);
+      }
+
+      const repertoire = dossier(type, id);
+      await fs.mkdir(repertoire, { recursive: true });
+
+      const nouvelles = [];
+
+      for (let i = 0; i < req.files.length; i++) {
+        const nom = `${randomUUID()}.${extensions[i]}`;
+        const destination = path.join(repertoire, nom);
+
+        await fs.writeFile(destination, req.files[i].buffer, { flag: "wx" });
+
+        fichiersCrees.push(destination);
+        nouvelles.push(nom);
+      }
+
+      const resultat = [...existantes, ...nouvelles];
+
+      await cible.update({ commentImages: resultat }, { transaction });
+
+      return resultat;
+    });
+
+    res.status(201).json({
+      message: "Images ajoutées.",
+      data: { commentImages: images },
+    });
+  } catch (error) {
+    // Nettoyage si la transaction échoue.
+    await Promise.all(
+      fichiersCrees.map((fichier) =>
+        fs.rm(fichier, { force: true }).catch(() => {}),
+      ),
+    );
+
+    next(error);
+  }
+}
+
+export async function lireImageCommentaire(req, res, next) {
+  try {
+    const { cible, type, id } = await trouverCible(req);
+
+    const nom = req.params.nom;
+
+    const images = Array.isArray(cible.commentImages)
+      ? cible.commentImages
+      : [];
+
+    if (!IMAGE_NAME.test(nom) || !images.includes(nom)) {
+      throw createHttpError("Image introuvable.", 404);
+    }
+
+    const chemin = path.join(dossier(type, id), nom);
+
+    let contenu;
+
+    try {
+      contenu = await fs.readFile(chemin);
+    } catch (error) {
+      if (error.code === "ENOENT") {
+        throw createHttpError("Fichier introuvable.", 404);
+      }
+
+      throw error;
+    }
+
+    const extension = path.extname(nom);
+
+    const mime = {
+      ".jpg": "image/jpeg",
+      ".png": "image/png",
+      ".webp": "image/webp",
+    }[extension];
+
+    res.set("Cache-Control", "private, no-store");
+    res.set("X-Content-Type-Options", "nosniff");
+
+    res.type(mime).send(contenu);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function supprimerImageCommentaire(req, res, next) {
+  try {
+    const nom = req.params.nom;
+
+    if (!IMAGE_NAME.test(nom)) {
+      throw createHttpError("Nom d'image invalide.", 400);
+    }
+
+    const { type, id, restantes } = await bd.transaction(
+      async (transaction) => {
+        const { cible, type, id } = await trouverCible(req, transaction, true);
+
+        const images = Array.isArray(cible.commentImages)
+          ? cible.commentImages
+          : [];
+
+        if (!images.includes(nom)) {
+          throw createHttpError("Image introuvable.", 404);
+        }
+
+        const restantes = images.filter((image) => image !== nom);
+
+        await cible.update({ commentImages: restantes }, { transaction });
+
+        return { type, id, restantes };
+      },
+    );
+
+    await fs
+      .rm(path.join(dossier(type, id), nom), { force: true })
+      .catch((error) => {
+        console.error("Image orpheline à nettoyer :", error);
+      });
+
+    res.json({
+      message: "Image supprimée.",
+      data: { commentImages: restantes },
+    });
+  } catch (error) {
+    next(error);
   }
 }

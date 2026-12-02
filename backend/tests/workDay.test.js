@@ -10,6 +10,9 @@ import {
 import request from "supertest";
 import jwt from "jsonwebtoken";
 import bd from "../models/bd.mjs";
+import { rm, access } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   Compte,
   Task,
@@ -134,7 +137,13 @@ describe("Tests en lien avec les journées de travail", function () {
       await Compte.destroy({ where: { id: compteIds } });
     }
 
-    employe = autreEmploye = tache = priorite = occurrence = sousTache = undefined;
+    employe =
+      autreEmploye =
+      tache =
+      priorite =
+      occurrence =
+      sousTache =
+        undefined;
     day = autreDay = dayTask = daySubTask = undefined;
   });
 
@@ -248,5 +257,332 @@ describe("Tests en lien avec les journées de travail", function () {
 
     await autreDay.reload();
     expect(autreDay.comment).toBeNull();
+  });
+
+  describe("Images des commentaires - API work_day", function () {
+    // Image PNG de test (1x1 pixel).
+    const PNG = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScL/nwAAAABJRU5ErkJggg==",
+      "base64",
+    );
+
+    const IMAGE_ROOT = fileURLToPath(
+      new URL("../uploads/comments/", import.meta.url),
+    );
+
+    function autorisation(compte) {
+      return jwt.sign(
+        { id: compte.id, role: compte.role },
+        process.env.JWT_SECRET,
+        { expiresIn: "1h" },
+      );
+    }
+
+    function ajouterImages(
+      type,
+      id,
+      fichiers = [{ nom: "preuve.png", contenu: PNG }],
+      auth = token,
+    ) {
+      let requete = request(app)
+        .post(`/api/work_day/images/${type}/${id}`)
+        .set("Authorization", `Bearer ${auth}`);
+
+      for (const fichier of fichiers) {
+        requete = requete.attach("images", fichier.contenu, {
+          filename: fichier.nom,
+          contentType: fichier.mime ?? "image/png",
+        });
+      }
+
+      return requete;
+    }
+
+    function lireImage(type, id, nom, auth = token) {
+      return request(app)
+        .get(`/api/work_day/images/${type}/${id}/${nom}`)
+        .set("Authorization", `Bearer ${auth}`);
+    }
+
+    function supprimerImage(type, id, nom, auth = token) {
+      return request(app)
+        .delete(`/api/work_day/images/${type}/${id}/${nom}`)
+        .set("Authorization", `Bearer ${auth}`);
+    }
+
+    // Nettoie uniquement les images créées pendant les tests.
+    afterEach(async function () {
+      for (const [type, instance] of [
+        ["day", day],
+        ["day", autreDay],
+        ["task", dayTask],
+        ["subtask", daySubTask],
+      ]) {
+        if (instance) {
+          await rm(path.join(IMAGE_ROOT, type, String(instance.id)), {
+            recursive: true,
+            force: true,
+          });
+        }
+      }
+    });
+
+    it.each([
+      ["journée", "day", () => day],
+      ["tâche", "task", () => dayTask],
+      ["sous-tâche", "subtask", () => daySubTask],
+    ])(
+      "ajoute, lit puis supprime une image du commentaire de %s",
+      async function (_, type, cible) {
+        const instance = cible();
+
+        const ajout = await ajouterImages(type, instance.id);
+
+        expect(ajout.status).toBe(201);
+        expect(ajout.body.data.commentImages).toHaveLength(1);
+
+        const [nom] = ajout.body.data.commentImages;
+        expect(nom).toMatch(/^[0-9a-f-]{36}\.png$/);
+
+        await instance.reload();
+        expect(instance.commentImages).toEqual([nom]);
+
+        const lecture = await lireImage(type, instance.id, nom);
+
+        expect(lecture.status).toBe(200);
+        expect(lecture.headers["content-type"]).toMatch(/^image\/png/);
+        expect(lecture.headers["x-content-type-options"]).toBe("nosniff");
+        expect(lecture.body).toEqual(PNG);
+
+        const suppression = await supprimerImage(type, instance.id, nom);
+
+        expect(suppression.status).toBe(200);
+        expect(suppression.body.data.commentImages).toEqual([]);
+
+        await instance.reload();
+        expect(instance.commentImages).toEqual([]);
+
+        await expect(
+          access(path.join(IMAGE_ROOT, type, String(instance.id), nom)),
+        ).rejects.toMatchObject({ code: "ENOENT" });
+
+        expect((await lireImage(type, instance.id, nom)).status).toBe(404);
+      },
+    );
+
+    it("conserve plusieurs images et les retourne dans getMyDay", async function () {
+      const fichiers = [
+        { nom: "preuve1.png", contenu: PNG },
+        { nom: "preuve2.png", contenu: PNG },
+      ];
+
+      const dayReponse = await ajouterImages("day", day.id, fichiers);
+      const taskReponse = await ajouterImages("task", dayTask.id);
+      const subReponse = await ajouterImages("subtask", daySubTask.id);
+
+      expect(dayReponse.status).toBe(201);
+      expect(dayReponse.body.data.commentImages).toHaveLength(2);
+      expect(new Set(dayReponse.body.data.commentImages).size).toBe(2);
+
+      expect(taskReponse.status).toBe(201);
+      expect(subReponse.status).toBe(201);
+
+      const resultat = await mine(DATE);
+
+      expect(resultat.status).toBe(200);
+      expect(resultat.body.data.commentImages).toEqual(
+        dayReponse.body.data.commentImages,
+      );
+      expect(resultat.body.data.tasks[0].commentImages).toEqual(
+        taskReponse.body.data.commentImages,
+      );
+      expect(resultat.body.data.tasks[0].subTasks[0].commentImages).toEqual(
+        subReponse.body.data.commentImages,
+      );
+    });
+
+    it("supprime une photo sans supprimer les autres", async function () {
+      const ajout = await ajouterImages("task", dayTask.id, [
+        { nom: "a.png", contenu: PNG },
+        { nom: "b.png", contenu: PNG },
+      ]);
+
+      expect(ajout.status).toBe(201);
+
+      const [premier, second] = ajout.body.data.commentImages;
+
+      const suppression = await supprimerImage("task", dayTask.id, premier);
+
+      expect(suppression.status).toBe(200);
+      expect(suppression.body.data.commentImages).toEqual([second]);
+
+      expect((await lireImage("task", dayTask.id, second)).status).toBe(200);
+    });
+
+    it("refuse un téléversement sans fichier", async function () {
+      const reponse = await ajouterImages("task", dayTask.id, []);
+
+      expect(reponse.status).toBe(400);
+
+      await dayTask.reload();
+      expect(dayTask.commentImages).toEqual([]);
+    });
+
+    it("refuse un contenu qui n'est pas une image", async function () {
+      const reponse = await ajouterImages("task", dayTask.id, [
+        {
+          nom: "texte.txt",
+          contenu: Buffer.from("Ce fichier n'est pas une image."),
+          mime: "text/plain",
+        },
+      ]);
+
+      expect(reponse.status).toBe(400);
+
+      await dayTask.reload();
+      expect(dayTask.commentImages).toEqual([]);
+    });
+
+    it("refuse une image de plus de 5 Mo", async function () {
+      const reponse = await ajouterImages("day", day.id, [
+        {
+          nom: "trop-gros.png",
+          contenu: Buffer.concat([PNG, Buffer.alloc(5 * 1024 * 1024)]),
+        },
+      ]);
+
+      expect(reponse.status).toBe(413);
+    });
+
+    it("limite à cinq fichiers par requête", async function () {
+      const fichiers = Array.from({ length: 6 }, (_, index) => ({
+        nom: `photo-${index}.png`,
+        contenu: PNG,
+      }));
+
+      const reponse = await ajouterImages("day", day.id, fichiers);
+
+      expect(reponse.status).toBe(400);
+
+      await day.reload();
+      expect(day.commentImages).toEqual([]);
+    });
+
+    it("limite à dix images par commentaire", async function () {
+      const fichiers = Array.from({ length: 5 }, (_, index) => ({
+        nom: `photo-${index}.png`,
+        contenu: PNG,
+      }));
+
+      expect((await ajouterImages("day", day.id, fichiers)).status).toBe(201);
+
+      expect((await ajouterImages("day", day.id, fichiers)).status).toBe(201);
+
+      const trop = await ajouterImages("day", day.id);
+
+      expect(trop.status).toBe(422);
+
+      await day.reload();
+      expect(day.commentImages).toHaveLength(10);
+    });
+
+    it("requiert un token pour ajouter, lire ou supprimer", async function () {
+      const ajout = await ajouterImages("day", day.id);
+
+      expect(ajout.status).toBe(201);
+
+      const [nom] = ajout.body.data.commentImages;
+      const base = `/api/work_day/images/day/${day.id}`;
+
+      expect(
+        (await request(app).post(base).attach("images", PNG, "preuve.png"))
+          .status,
+      ).toBe(401);
+
+      expect((await request(app).get(`${base}/${nom}`)).status).toBe(401);
+
+      expect((await request(app).delete(`${base}/${nom}`)).status).toBe(401);
+    });
+
+    it("interdit à un autre employé l'accès aux images", async function () {
+      const ajout = await ajouterImages("day", day.id);
+
+      expect(ajout.status).toBe(201);
+
+      const [nom] = ajout.body.data.commentImages;
+      const autreToken = autorisation(autreEmploye);
+
+      expect(
+        (await ajouterImages("day", day.id, undefined, autreToken)).status,
+      ).toBe(403);
+
+      expect((await lireImage("day", day.id, nom, autreToken)).status).toBe(
+        403,
+      );
+
+      expect(
+        (await supprimerImage("day", day.id, nom, autreToken)).status,
+      ).toBe(403);
+
+      expect((await lireImage("day", day.id, nom)).status).toBe(200);
+    });
+
+    it("refuse un type, un identifiant ou un nom invalide", async function () {
+      expect((await ajouterImages("inconnu", day.id)).status).toBe(400);
+
+      expect((await ajouterImages("day", "xyz")).status).toBe(400);
+
+      expect((await lireImage("day", day.id, "introuvable.jpg")).status).toBe(
+        404,
+      );
+
+      expect(
+        (await supprimerImage("day", day.id, "introuvable.jpg")).status,
+      ).toBe(400);
+    });
+
+    it("conserve les images après sauvegarde et soumission", async function () {
+      const ajout = await ajouterImages("task", dayTask.id);
+
+      expect(ajout.status).toBe(201);
+
+      const [nom] = ajout.body.data.commentImages;
+
+      const donnees = {
+        comment: "Journée terminée",
+        tasks: [
+          {
+            id: dayTask.id,
+            comment: "Tâche effectuée",
+            isCompleted: true,
+            subTasks: [
+              {
+                id: daySubTask.id,
+                comment: "Fait",
+                isCompleted: true,
+              },
+            ],
+          },
+        ],
+      };
+
+      expect((await save(day.id, donnees)).status).toBe(200);
+
+      expect((await submit(day.id, donnees)).status).toBe(200);
+
+      await dayTask.reload();
+      expect(dayTask.commentImages).toEqual([nom]);
+
+      // La lecture reste autorisée après soumission.
+      expect((await lireImage("task", dayTask.id, nom)).status).toBe(200);
+
+      // Les modifications sont désormais bloquées.
+      expect((await ajouterImages("task", dayTask.id)).status).toBe(409);
+
+      expect((await supprimerImage("task", dayTask.id, nom)).status).toBe(409);
+
+      await dayTask.reload();
+      expect(dayTask.commentImages).toEqual([nom]);
+    });
   });
 });
