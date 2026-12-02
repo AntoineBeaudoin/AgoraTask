@@ -116,3 +116,63 @@ export async function getEmployeTaches(req, res, next) {
     next(error);
   }
 }
+export async function getHistoryDay(req, res, next) {
+  try {
+    const date = req.query.date;
+
+    if (!validerDate(date, next)) return;
+
+    const compteId = Number(req.params.compteId);
+
+    if (!Number.isSafeInteger(compteId) || compteId < 1) {
+      throw createHttpError("Employé invalide.", 400);
+    }
+
+    const proprietaire = compteId === Number(req.user?.id);
+
+    const responsable = ["administrateur", "coordonnateur"].includes(
+      req.user?.role,
+    );
+
+    if (!proprietaire && !responsable) {
+      throw createHttpError("Accès interdit.", 403);
+    }
+
+    const day = await work_day.findOne({
+      where: {
+        accountId: compteId,
+        date,
+        isSubmitted: true,
+      },
+      include: [
+        {
+          model: work_day_task,
+          as: "tasks",
+          include: [
+            { model: Task, as: "task" },
+            {
+              model: occurrence_de_tache,
+              as: "occurrence",
+            },
+            {
+              model: work_day_sub_task,
+              as: "subTasks",
+              include: [{ model: sous_tache, as: "subTask" }],
+            },
+          ],
+        },
+      ],
+    });
+
+    if (!day) {
+      throw createHttpError("Journée soumise introuvable.", 404);
+    }
+
+    res.json({
+      status: 200,
+      data: day.toJSON(),
+    });
+  } catch (error) {
+    next(error);
+  }
+}
