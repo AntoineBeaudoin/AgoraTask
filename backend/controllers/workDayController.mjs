@@ -297,14 +297,16 @@ const IMAGE_ROOT = fileURLToPath(
 
 const IMAGE_NAME = /^[0-9a-f-]{36}\.(jpg|png|webp)$/;
 const MAX_IMAGES = 10;
+const MAX_FILES_PER_REQUEST = 5;
+const MAX_FILE_SIZE = MAX_FILES_PER_REQUEST * 1024 * 1024;
 
 const uploader = multer({
   storage: multer.memoryStorage(),
   limits: {
-    fileSize: 5 * 1024 * 1024,
-    files: 5,
+    fileSize: MAX_FILE_SIZE,
+    files: MAX_FILES_PER_REQUEST,
   },
-}).array("images", 5);
+}).array("images", MAX_FILES_PER_REQUEST);
 
 export function recevoirImages(req, res, next) {
   uploader(req, res, (error) => {
