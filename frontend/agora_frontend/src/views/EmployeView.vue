@@ -40,8 +40,7 @@
       Aucune tâche ne vous est assignée.
     </p>
 
-    <form v-else class="mx-auto" @submit.prevent="submit"
-      @reset.prevent="loadSelectedDay(selectedDate)">
+    <form v-else class="mx-auto" @submit.prevent="submit" @reset.prevent="loadSelectedDay(selectedDate)">
       <div v-for="task in taskStore.myTasks" :key="task.tacheAFaireId" class="card mb-3">
 
         <div class="card-body">
@@ -49,7 +48,7 @@
             <div class="form-check d-flex align-items-center gap-2">
               <input class="form-check-input" type="checkbox" :id="'task-' + task.tacheAFaireId"
                 v-model="task.isCompleted" :disabled="isFutureDate || taskStore.isDaySubmitted"
-                 @change="toggleTaskCompletion(task)" />
+                @change="toggleTaskCompletion(task)" />
 
               <label class="form-check-label" :for="'task-' + task.tacheAFaireId">
                 {{ task.title }}
@@ -87,7 +86,7 @@
               <textarea class="form-control form-control-sm" rows="2" maxlength="1000"
                 placeholder="Commentaire sur cette tâche" :id="'comment-' + task.tacheAFaireId"
                 v-model="task.commentaire" :readonly="isFutureDate || taskStore.isDaySubmitted"
-                 @change="save"></textarea>
+                @change="save"></textarea>
             </div>
           </div>
 
@@ -116,7 +115,7 @@
               <textarea class="form-control form-control-sm" rows="2" maxlength="1000"
                 placeholder="Commentaire sur cette sous-tâche" :id="'sub-comment-' + subKey(task, sub)"
                 v-model="sub.commentaire" :readonly="isFutureDate || taskStore.isDaySubmitted"
-                 @change="save"></textarea>
+                @change="save"></textarea>
             </div>
           </div>
         </div>
@@ -132,12 +131,12 @@
         <label for="dailyComment" class="form-label">Commentaire de la journée</label>
         <textarea class="form-control" rows="2" maxlength="1000" id="dailyComment" name="dailyComment"
           v-model="taskStore.dailyComment" :readonly="isFutureDate || taskStore.isDaySubmitted"
-           @change="save"></textarea>
+          @change="save"></textarea>
       </div>
 
       <div v-if="!taskStore.isDaySubmitted" class="d-flex justify-content-center gap-2 mt-4">
-        <button type="submit" v-if="!taskStore.isDaySubmitted && !isFutureDate"
-        class="btn btn-success" id="btn-soumettre" :disabled="saving || !validation.valid">
+        <button type="submit" v-if="!taskStore.isDaySubmitted && !isFutureDate" class="btn btn-success"
+          id="btn-soumettre" :disabled="saving || !validation.valid">
           Soumettre
         </button>
       </div>
@@ -146,13 +145,17 @@
         Journée soumise avec succès !
       </p>
 
-      <p v-else-if="message" id="msg-erreur" class="text-center">
+      <p v-else-if="message && !isFutureDate" id="msg-erreur" class="text-center">
         {{ message }}
       </p>
 
-      <p v-if="!taskStore.isDaySubmitted && !validation.valid && validation.message"
+      <p v-if="!taskStore.isDaySubmitted && !isFutureDate && !validation.valid && validation.message"
         class="text-center text-muted small mt-2" id="msg-validation">
         {{ validation.message }}
+      </p>
+
+      <p v-if="isFutureDate" class="text-center text-muted small mt-2" id="msg-future-date">
+        La journée est dans le futur et ne peut donc pas être modifiée pour le moment.
       </p>
     </form>
   </section>
@@ -226,57 +229,9 @@ function selectDate(date) {
 }
 
 async function loadSelectedDay(date) {
-  if (date === today) {
-    await taskStore.loadEmployeeInterface(date)
-    return
-  }
-
-  await workWeekStore.loadMyWeek(date)
-
-  const workDay = await workWeekStore.getMyWorkDayFromWeek(date)
-
-  if (!workDay) {
-    taskStore.myTasks = []
-    taskStore.workDayId = null
-    taskStore.dailyComment = ''
-    taskStore.isDaySubmitted = false
-    taskStore.myTasksLoaded = true
-    return
-  }
-
-  taskStore.workDayId = workDay.id
-  taskStore.dailyComment = workDay.comment ?? ''
-  taskStore.isDaySubmitted = workDay.isSubmitted
-
-  taskStore.myTasks = (workDay.tasks ?? [])
-    .filter(workDayTask => workDayTask.task && !workDayTask.task.archived)
-    .map(workDayTask => ({
-      ...workDayTask.task,
-
-      tacheAFaireId: workDayTask.id,
-      workDayId: workDay.id,
-      isCompleted: workDayTask.isCompleted,
-      commentaire: workDayTask.comment ?? '',
-
-      heureDebut: workDayTask.occurrence?.heureDebut ?? '',
-      heureFin: workDayTask.occurrence?.heureFin ?? '',
-
-      sousTaches: (workDayTask.subTasks ?? [])
-        .filter(workDaySubTask => workDaySubTask.subTask)
-        .map(workDaySubTask => ({
-          ...workDaySubTask.subTask,
-
-          id: workDaySubTask.subTask.id,
-          workDaySubTaskId: workDaySubTask.id,
-          titre: workDaySubTask.subTask.titre,
-          description: workDaySubTask.subTask.description,
-          isCompleted: workDaySubTask.isCompleted,
-          commentaire: workDaySubTask.comment ?? '',
-        })),
-    }))
-
-  taskStore.myTasksLoaded = true
+  await taskStore.loadEmployeeInterface(date)
 }
+
 
 const validation = computed(() =>
   taskStore.myTasks.length > 0
