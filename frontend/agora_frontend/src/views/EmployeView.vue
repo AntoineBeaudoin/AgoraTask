@@ -12,13 +12,27 @@
     </p>
 
     <form v-else class="mx-auto" @submit.prevent="submit" @reset.prevent="taskStore.loadEmployeeInterface()">
-      <div v-for="task in taskStore.myTasks" :key="task.tacheAFaireId" class="card mb-3">
+      <div v-if="taskStore.myTasks.length > 1" class="d-flex flex-wrap align-items-center gap-2 mb-3 task-sort-actions" role="group" aria-label="Trier les tâches">
+        <span class="text-muted small me-1">Trier par</span>
+        <button id="tri-heure-fin" type="button" class="btn btn-sm"
+          :class="critereTri === 'heureFin' ? 'btn-success' : 'btn-outline-success'"
+          :aria-pressed="critereTri === 'heureFin'" @click="critereTri = 'heureFin'">
+          Heure de fin
+        </button>
+        <button id="tri-priorite" type="button" class="btn btn-sm"
+          :class="critereTri === 'priorite' ? 'btn-success' : 'btn-outline-success'"
+          :aria-pressed="critereTri === 'priorite'" @click="critereTri = 'priorite'">
+          Priorité
+        </button>
+      </div>
+
+      <div v-for="task in tachesTriees" :key="task.tacheAFaireId" class="card mb-3">
 
         <div class="card-body">
           <div class="d-flex justify-content-between align-items-center">
             <div class="form-check d-flex align-items-center gap-2">
               <input class="form-check-input" type="checkbox" :id="'task-' + task.tacheAFaireId"
-                v-model="task.isCompleted" @change="toggleTaskCompletion(task)" />
+                :disabled="taskStore.isDaySubmitted" v-model="task.isCompleted" @change="toggleTaskCompletion(task)" />
 
               <label class="form-check-label" :for="'task-' + task.tacheAFaireId">
                 {{ task.title }}
@@ -54,7 +68,10 @@
 
               <textarea class="form-control form-control-sm" rows="2" maxlength="1000"
                 placeholder="Commentaire sur cette tâche" :id="'comment-' + task.tacheAFaireId"
-                v-model="task.commentaire"></textarea>
+                :readonly="taskStore.isDaySubmitted" v-model="task.commentaire"></textarea>
+              <CommentImages v-if="task.tacheAFaireId" type="task" :target-id="task.tacheAFaireId"
+                :images="task.commentImages ?? []" :editable="!taskStore.isDaySubmitted"
+                @update:images="mettreAJourImages(task, $event)" />
             </div>
           </div>
 
@@ -62,7 +79,7 @@
             <div class="d-flex align-items-center gap-2">
               <div class="form-check mb-0">
                 <input class="form-check-input" type="checkbox" :id="'sub-' + subKey(task, sub)"
-                  v-model="sub.isCompleted" @change="save" />
+                  :disabled="taskStore.isDaySubmitted" v-model="sub.isCompleted" @change="save" />
                 <label class="form-check-label" :for="'sub-' + subKey(task, sub)">
                   {{ sub.titre }}
                 </label>
@@ -81,7 +98,10 @@
 
               <textarea class="form-control form-control-sm" rows="2" maxlength="1000"
                 placeholder="Commentaire sur cette sous-tâche" :id="'sub-comment-' + subKey(task, sub)"
-                v-model="sub.commentaire"></textarea>
+                :readonly="taskStore.isDaySubmitted" v-model="sub.commentaire"></textarea>
+              <CommentImages v-if="sub.workDaySubTaskId" type="subtask" :target-id="sub.workDaySubTaskId"
+                :images="sub.commentImages ?? []" :editable="!taskStore.isDaySubmitted"
+                @update:images="mettreAJourImages(sub, $event)" />
             </div>
           </div>
         </div>
@@ -96,7 +116,10 @@
       <div class="card-footer">
         <label for="dailyComment" class="form-label">Commentaire de la journée</label>
         <textarea class="form-control" rows="2" maxlength="1000" id="dailyComment" name="dailyComment"
-          v-model="taskStore.dailyComment"></textarea>
+          :readonly="taskStore.isDaySubmitted" v-model="taskStore.dailyComment"></textarea>
+        <CommentImages v-if="journeeId" type="day" :target-id="journeeId"
+          :images="taskStore.dailyCommentImages ?? []" :editable="!taskStore.isDaySubmitted"
+          @update:images="mettreAJourImagesJournee" />
       </div>
 
       <div v-if="!taskStore.isDaySubmitted" class="d-flex justify-content-center gap-2 mt-4">
@@ -130,6 +153,7 @@ import { todayString } from '@/utils/dateHelpers'
 import TaskDescriptionModal from '@/components/tasks/TaskDescriptionModal.vue'
 import TaskPdfPreview from '@/components/tasks/TaskPdfPreview.vue'
 import TaskExternalLinks from '@/components/tasks/TaskExternalLinks.vue'
+import CommentImages from '@/components/CommentImages.vue'
 import 'bootstrap-icons/font/bootstrap-icons.css'
 
 const taskStore = useTaskStore()
@@ -141,6 +165,65 @@ const openTaskComments = reactive(new Set())
 const saving = ref(false)
 const message = ref('')
 const printing = ref(false)
+const critereTri = ref('heureFin')
+
+const journeeId = computed(() => taskStore.workDayId ?? taskStore.workDay?.id ?? taskStore.day?.id ?? null)
+
+function finEnMinutes(task) {
+  const valeur = String(task.heureFin ?? task.occurrence?.heureFin ?? '')
+  const match = /^(\d{1,2}):(\d{2})/.exec(valeur)
+  return match ? Number(match[1]) * 60 + Number(match[2]) : Infinity
+}
+
+function poidsPriorite(task) {
+  const valeurs = [
+    task.priorite,
+    task.priority,
+    task.taskPriority,
+    task.occurrence?.priority,
+    task.occurrence?.priorite,
+    task.priorityWeight,
+    task.prioriteNom,
+  ]
+  for (const valeur of valeurs) {
+    if (valeur == null || valeur === '') continue
+    const poids = typeof valeur === 'object'
+      ? valeur.weigth ?? valeur.weight
+      : valeur
+    if (poids != null && poids !== '' && Number.isFinite(Number(poids))) return Number(poids)
+    const libelle = String(
+      typeof valeur === 'object'
+        ? valeur.task_priority ?? valeur.nom ?? valeur.label ?? ''
+        : valeur,
+    ).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    if (libelle.includes('important')) return 1
+    if (libelle.includes('normal')) return 2
+    if (libelle.includes('libre')) return 3
+  }
+  return Infinity
+}
+
+function comparerNombres(a, b) {
+  if (a === b) return 0
+  return a < b ? -1 : 1
+}
+
+const tachesTriees = computed(() =>
+  [...(taskStore.myTasks ?? [])].sort((a, b) => {
+    const premier = critereTri.value === 'priorite' ? poidsPriorite(a) : finEnMinutes(a)
+    const second = critereTri.value === 'priorite' ? poidsPriorite(b) : finEnMinutes(b)
+    if (premier !== second) return comparerNombres(premier, second)
+    return critereTri.value === 'priorite' ? comparerNombres(finEnMinutes(a), finEnMinutes(b)) : 0
+  }),
+)
+
+function mettreAJourImages(cible, images) {
+  cible.commentImages = images
+}
+
+function mettreAJourImagesJournee(images) {
+  taskStore.dailyCommentImages = images
+}
 
 const validation = computed(() =>
   taskStore.myTasks.length > 0
@@ -213,8 +296,9 @@ watch(
   () => taskStore.myTasks,
   (tasks) => {
     for (const task of tasks ?? []) {
+      if (task.commentaire || task.commentImages?.length) openTaskComments.add(task.tacheAFaireId)
       for (const sub of task.sousTaches ?? []) {
-        if (sub.commentaire) openSubComments.add(subKey(task, sub))
+        if (sub.commentaire || sub.commentImages?.length) openSubComments.add(subKey(task, sub))
       }
     }
   },
@@ -341,7 +425,9 @@ h1 {
 }
 
 @media print {
-  .btn {
+  .btn,
+  .comment-image-add,
+  .comment-image-remove {
     display: none !important;
   }
 

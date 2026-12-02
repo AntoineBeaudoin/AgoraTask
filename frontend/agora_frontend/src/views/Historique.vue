@@ -108,7 +108,10 @@
           <section class="progression-employe" aria-label="Progression des tâches">
             <div class="progression-details">
               <strong>Progression des tâches</strong>
-              <span>{{ nombreTerminees }} / {{ EmployeTaches.length }} terminée(s) — {{ pourcentage }} %</span>
+              <span
+                >{{ nombreTerminees }} / {{ EmployeTaches.length }} terminée(s) —
+                {{ pourcentage }} %</span
+              >
             </div>
             <div
               class="progression-piste"
@@ -122,7 +125,10 @@
             </div>
           </section>
 
-          <section v-if="jourSoumis && (jourSoumis.comment || jourSoumis.commentImages?.length)" class="commentaire-journee">
+          <section
+            v-if="jourSoumis && (jourSoumis.comment || jourSoumis.commentImages?.length)"
+            class="commentaire-journee"
+          >
             <h3>Commentaire de la journée</h3>
             <p v-if="jourSoumis.comment">{{ jourSoumis.comment }}</p>
             <CommentImages
@@ -209,7 +215,10 @@
                 {{ tache.occurrence_de_tache.task.description }}
               </p>
 
-              <div v-if="tache.commentaire || tache.commentImages?.length" class="commentaire-tache">
+              <div
+                v-if="tache.commentaire || tache.commentImages?.length"
+                class="commentaire-tache"
+              >
                 <span>Commentaire</span>
                 <p v-if="tache.commentaire">{{ tache.commentaire }}</p>
                 <CommentImages
@@ -250,12 +259,20 @@
                     </p>
 
                     <div
-                      v-if="sousTache.SousTachesAFaire?.commentaire || sousTache.SousTachesAFaire?.commentImages?.length"
+                      v-if="
+                        sousTache.SousTachesAFaire?.commentaire ||
+                        sousTache.SousTachesAFaire?.commentImages?.length
+                      "
                       class="commentaire-sous-tache"
                     >
-                      <p v-if="sousTache.SousTachesAFaire?.commentaire">{{ sousTache.SousTachesAFaire.commentaire }}</p>
+                      <p v-if="sousTache.SousTachesAFaire?.commentaire">
+                        {{ sousTache.SousTachesAFaire.commentaire }}
+                      </p>
                       <CommentImages
-                        v-if="sousTache.SousTachesAFaire?.commentImages?.length && sousTache.workDaySubTaskId"
+                        v-if="
+                          sousTache.SousTachesAFaire?.commentImages?.length &&
+                          sousTache.workDaySubTaskId
+                        "
                         type="subtask"
                         :target-id="sousTache.workDaySubTaskId"
                         :images="sousTache.SousTachesAFaire.commentImages"
@@ -275,7 +292,7 @@
 <script setup>
 import { computed, ref, onMounted, watch } from 'vue'
 import { apiFetch } from '../utils/api.js'
-import CommentImages from '../components/CommentImages.vue'
+import CommentImages from '../components/assignations/CommentImages.vue'
 
 const dateHistorique = ref('')
 const EmployeEnService = ref([])
@@ -283,15 +300,23 @@ const EmployeTaches = ref([])
 const employeSelectionne = ref(null)
 const jourSoumis = ref(null)
 const indexTache = ref(0)
-const nombreTerminees = computed(() => EmployeTaches.value.filter((tache) => tache.isCompleted === true).length)
-const pourcentage = computed(() => EmployeTaches.value.length ? Math.round(nombreTerminees.value / EmployeTaches.value.length * 100) : 0)
+const nombreTerminees = computed(
+  () => EmployeTaches.value.filter((tache) => tache.isCompleted === true).length,
+)
+const pourcentage = computed(() =>
+  EmployeTaches.value.length
+    ? Math.round((nombreTerminees.value / EmployeTaches.value.length) * 100)
+    : 0,
+)
 let requeteListe = 0
 let requeteSelection = 0
 
 async function getEmployeEnService() {
   const id = ++requeteListe
   try {
-    const data = await apiFetch('/historique?date=' + encodeURIComponent(dateHistorique.value), { method: 'GET' })
+    const data = await apiFetch('/historique?date=' + encodeURIComponent(dateHistorique.value), {
+      method: 'GET',
+    })
     if (id !== requeteListe) return
     EmployeEnService.value = Array.isArray(data?.data) ? data.data : []
   } catch (error) {
@@ -573,13 +598,51 @@ onMounted(() => {
   }
 }
 
-.progression-employe { margin: -5px 0 18px; }
-.progression-details { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 7px; font-size: .9rem; }
-.progression-details span { color: #495057; }
-.progression-piste { height: 12px; border-radius: 99px; background: #e9ecef; overflow: hidden; }
-.progression-remplissage { height: 100%; background: #198754; border-radius: inherit; transition: width .2s ease; }
-.commentaire-journee { padding: 13px; margin-bottom: 16px; border: 1px solid #dce8df; border-radius: 10px; background: #f4faf6; }
-.commentaire-journee h3 { font-size: 1rem; margin: 0 0 8px; }
-.commentaire-journee p, .commentaire-sous-tache p { white-space: pre-wrap; margin: 0 0 7px; }
-@media (max-width: 500px) { .progression-details { flex-direction: column; gap: 1px; } }
+.progression-employe {
+  margin: -5px 0 18px;
+}
+.progression-details {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 7px;
+  font-size: 0.9rem;
+}
+.progression-details span {
+  color: #495057;
+}
+.progression-piste {
+  height: 12px;
+  border-radius: 99px;
+  background: #e9ecef;
+  overflow: hidden;
+}
+.progression-remplissage {
+  height: 100%;
+  background: #198754;
+  border-radius: inherit;
+  transition: width 0.2s ease;
+}
+.commentaire-journee {
+  padding: 13px;
+  margin-bottom: 16px;
+  border: 1px solid #dce8df;
+  border-radius: 10px;
+  background: #f4faf6;
+}
+.commentaire-journee h3 {
+  font-size: 1rem;
+  margin: 0 0 8px;
+}
+.commentaire-journee p,
+.commentaire-sous-tache p {
+  white-space: pre-wrap;
+  margin: 0 0 7px;
+}
+@media (max-width: 500px) {
+  .progression-details {
+    flex-direction: column;
+    gap: 1px;
+  }
+}
 </style>
