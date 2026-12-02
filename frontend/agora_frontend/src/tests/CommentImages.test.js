@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import CommentImages from '../components/CommentImages.vue'
+import CommentImages from '../components/assignations/CommentImages.vue'
 import { useAuthStore } from '@/stores/auth'
 
 vi.mock('@/stores/auth', () => ({ useAuthStore: vi.fn() }))
@@ -14,11 +14,16 @@ beforeEach(() => {
   originalRevoke = URL.revokeObjectURL
   URL.createObjectURL = vi.fn(() => 'blob:photo-test')
   URL.revokeObjectURL = vi.fn()
-  vi.stubGlobal('fetch', vi.fn(async (url, options = {}) => {
-    if (options.method === 'POST') return { ok: true, json: async () => ({ data: { commentImages: ['nouvelle.png'] } }) }
-    if (options.method === 'DELETE') return { ok: true, json: async () => ({ data: { commentImages: [] } }) }
-    return { ok: true, blob: async () => new Blob(['photo'], { type: 'image/png' }) }
-  }))
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url, options = {}) => {
+      if (options.method === 'POST')
+        return { ok: true, json: async () => ({ data: { commentImages: ['nouvelle.png'] } }) }
+      if (options.method === 'DELETE')
+        return { ok: true, json: async () => ({ data: { commentImages: [] } }) }
+      return { ok: true, blob: async () => new Blob(['photo'], { type: 'image/png' }) }
+    }),
+  )
 })
 afterEach(() => {
   for (const wrapper of wrappers) wrapper.unmount()
@@ -29,7 +34,9 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 function monter(props = {}) {
-  const wrapper = mount(CommentImages, { props: { type: 'task', targetId: 108, images: [], ...props } })
+  const wrapper = mount(CommentImages, {
+    props: { type: 'task', targetId: 108, images: [], ...props },
+  })
   wrappers.push(wrapper)
   return wrapper
 }
@@ -49,7 +56,10 @@ describe('CommentImages.vue - images des commentaires', () => {
     await flushPromises()
     expect(fetch).toHaveBeenCalledWith(
       expect.stringMatching(/\/api\/work_day\/images\/task\/108\/abc.png$/),
-      expect.objectContaining({ credentials: 'include', headers: expect.objectContaining({ Authorization: 'Bearer jeton-test' }) }),
+      expect.objectContaining({
+        credentials: 'include',
+        headers: expect.objectContaining({ Authorization: 'Bearer jeton-test' }),
+      }),
     )
     expect(wrapper.get('img').attributes('src')).toBe('blob:photo-test')
   })
@@ -98,7 +108,10 @@ describe('CommentImages.vue - images des commentaires', () => {
 
   test('rejette un lot de plus de cinq images', async () => {
     const wrapper = monter({ editable: true })
-    await choisir(wrapper, Array.from({ length: 6 }, (_, i) => fichier(`${i}.png`)))
+    await choisir(
+      wrapper,
+      Array.from({ length: 6 }, (_, i) => fichier(`${i}.png`)),
+    )
     expect(wrapper.get('[role="alert"]').text()).toMatch(/Maximum 5/)
   })
 

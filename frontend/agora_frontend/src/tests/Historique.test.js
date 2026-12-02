@@ -7,36 +7,82 @@ vi.mock('../utils/api.js', () => ({ apiFetch: vi.fn() }))
 
 const employes = [
   { id: 7, prenom: 'Romain', nom: 'Bredy', role: 'coordonnateur', aDesTachesNonTerminees: true },
-  { id: 8, prenom: 'Clara', nom: 'Côté', role: 'personnel_de_terrain', aDesTachesNonTerminees: false },
+  {
+    id: 8,
+    prenom: 'Clara',
+    nom: 'Côté',
+    role: 'personnel_de_terrain',
+    aDesTachesNonTerminees: false,
+  },
 ]
 const taches = [
   {
-    id: 10, isCompleted: false, commentaire: 'Préparation reportée', commentImages: ['tache.png'],
+    id: 10,
+    isCompleted: false,
+    commentaire: 'Préparation reportée',
+    commentImages: ['tache.png'],
     occurrence_de_tache: {
-      heureDebut: '08:30:00', heureFin: '09:00:00', priorite: 3,
-      task: { title: 'Préparer la salle', room: 'Salle polyvalente', description: 'Installer les tables et les chaises.' },
+      heureDebut: '08:30:00',
+      heureFin: '09:00:00',
+      priorite: 3,
+      task: {
+        title: 'Préparer la salle',
+        room: 'Salle polyvalente',
+        description: 'Installer les tables et les chaises.',
+      },
     },
-    sous_taches: [{
-      id: 21, workDaySubTaskId: 121, titre: 'Installer les tables', description: 'Placer les tables.',
-      SousTachesAFaire: { isCompleted: true, commentaire: 'Tables installées', commentImages: ['sous-tache.jpg'] },
-    }],
+    sous_taches: [
+      {
+        id: 21,
+        workDaySubTaskId: 121,
+        titre: 'Installer les tables',
+        description: 'Placer les tables.',
+        SousTachesAFaire: {
+          isCompleted: true,
+          commentaire: 'Tables installées',
+          commentImages: ['sous-tache.jpg'],
+        },
+      },
+    ],
   },
   {
-    id: 11, isCompleted: true, commentaire: null, commentImages: [],
+    id: 11,
+    isCompleted: true,
+    commentaire: null,
+    commentImages: [],
     occurrence_de_tache: {
-      heureDebut: '12:00:00', heureFin: '12:30:00', priorite: 2,
+      heureDebut: '12:00:00',
+      heureFin: '12:30:00',
+      priorite: 2,
       task: { title: 'Nettoyer les vestiaires', room: 'Vestiaires' },
-    }, sous_taches: [],
+    },
+    sous_taches: [],
   },
 ]
 const jourSoumis = {
-  id: 99, accountId: 7, isSubmitted: true, comment: 'Journée terminée avec incident',
-  commentImages: ['jour.webp'], tasks: [],
+  id: 99,
+  accountId: 7,
+  isSubmitted: true,
+  comment: 'Journée terminée avec incident',
+  commentImages: ['jour.webp'],
+  tasks: [],
 }
 const CommentImagesStub = {
   name: 'CommentImages',
-  props: ['type', 'targetId', 'images', 'editable'],
-  template: '<div class="image-stub" :data-type="type" :data-id="targetId" :data-count="images.length" :data-editable="String(editable)"></div>',
+  props: {
+    type: String,
+    targetId: [Number, String],
+    images: {
+      type: Array,
+      default: () => [],
+    },
+    editable: {
+      type: Boolean,
+      default: false,
+    },
+  },
+  template:
+    '<div class="image-stub" :data-type="type" :data-id="targetId" :data-count="images.length" :data-editable="String(editable)"></div>',
 }
 let wrappers
 beforeEach(() => {
@@ -95,7 +141,9 @@ describe('Historique.vue - navigation, historique, progression et photos', () =>
     const wrapper = await afficherPage()
     await selectionner(wrapper)
     expect(apiFetch).toHaveBeenCalledWith('/historique/7?date=2026-10-22', { method: 'GET' })
-    expect(apiFetch).toHaveBeenCalledWith('/historique/history/7?date=2026-10-22', { method: 'GET' })
+    expect(apiFetch).toHaveBeenCalledWith('/historique/history/7?date=2026-10-22', {
+      method: 'GET',
+    })
     expect(wrapper.get('.tache-entete h3').text()).toBe('Préparer la salle')
     expect(wrapper.get('.commentaire-tache p').text()).toBe('Préparation reportée')
     expect(wrapper.get('.commentaire-sous-tache p').text()).toBe('Tables installées')
@@ -114,7 +162,8 @@ describe('Historique.vue - navigation, historique, progression et photos', () =>
   test('affiche 100 % lorsque toutes les tâches sont terminées', async () => {
     apiFetch.mockImplementation(async (url) => {
       if (url.startsWith('/historique/history/')) return { data: jourSoumis }
-      if (url.startsWith('/historique/')) return { data: taches.map((t) => ({ ...t, isCompleted: true })) }
+      if (url.startsWith('/historique/'))
+        return { data: taches.map((t) => ({ ...t, isCompleted: true })) }
       return { data: employes }
     })
     const wrapper = await afficherPage()
@@ -141,16 +190,25 @@ describe('Historique.vue - navigation, historique, progression et photos', () =>
     await selectionner(wrapper)
     const photos = wrapper.findAll('.image-stub')
     expect(photos).toHaveLength(3)
-    const descriptions = photos.map((p) => [p.attributes('data-type'), p.attributes('data-id'), p.attributes('data-count')])
-    expect(descriptions).toEqual(expect.arrayContaining([
-      ['day', '99', '1'], ['task', '10', '1'], ['subtask', '121', '1'],
-    ]))
+    const descriptions = photos.map((p) => [
+      p.attributes('data-type'),
+      p.attributes('data-id'),
+      p.attributes('data-count'),
+    ])
+    expect(descriptions).toEqual(
+      expect.arrayContaining([
+        ['day', '99', '1'],
+        ['task', '10', '1'],
+        ['subtask', '121', '1'],
+      ]),
+    )
     expect(photos.every((p) => p.attributes('data-editable') === 'false')).toBe(true)
   })
 
   test('ne montre pas le commentaire de journée lorsqu’aucune journée soumise n’est disponible', async () => {
     apiFetch.mockImplementation(async (url) => {
-      if (url.startsWith('/historique/history/')) throw Object.assign(new Error('Introuvable'), { status: 404 })
+      if (url.startsWith('/historique/history/'))
+        throw Object.assign(new Error('Introuvable'), { status: 404 })
       if (url.startsWith('/historique/')) return { data: taches }
       return { data: employes }
     })
@@ -198,7 +256,10 @@ describe('Historique.vue - navigation, historique, progression et photos', () =>
     let resoudrePremier
     apiFetch.mockImplementation(async (url) => {
       if (url.startsWith('/historique/history/')) return { data: null }
-      if (url.startsWith('/historique/7?')) return new Promise((resolve) => { resoudrePremier = resolve })
+      if (url.startsWith('/historique/7?'))
+        return new Promise((resolve) => {
+          resoudrePremier = resolve
+        })
       if (url.startsWith('/historique/8?')) return { data: [taches[1]] }
       return { data: employes }
     })
