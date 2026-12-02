@@ -2,10 +2,18 @@
   <div class="comment-images" :data-comment-type="type" :data-comment-id="targetId">
     <div v-if="images.length" class="comment-images-grid">
       <div v-for="nom in images" :key="nom" class="comment-image-item">
-        <a v-if="sources[nom]" :href="sources[nom]" target="_blank" rel="noopener noreferrer" :aria-label="`Voir la photo ${nom}`">
+        <a
+          v-if="sources[nom]"
+          :href="sources[nom]"
+          target="_blank"
+          rel="noopener noreferrer"
+          :aria-label="`Voir la photo ${nom}`"
+        >
           <img :src="sources[nom]" :alt="`Photo jointe : ${nom}`" loading="lazy" />
         </a>
-        <span v-else class="comment-image-loading">{{ erreursImages[nom] ? 'Image indisponible' : 'Chargement…' }}</span>
+        <span v-else class="comment-image-loading">{{
+          erreursImages[nom] ? 'Image indisponible' : 'Chargement…'
+        }}</span>
         <button
           v-if="editable"
           type="button"
@@ -13,7 +21,9 @@
           :disabled="chargement"
           :aria-label="`Supprimer la photo ${nom}`"
           @click="supprimer(nom)"
-        >×</button>
+        >
+          ×
+        </button>
       </div>
     </div>
 
@@ -51,13 +61,18 @@ const chargement = ref(false)
 const messageErreur = ref('')
 let version = 0
 
-const baseConfigured = String(import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '')
+const baseConfigured = String(import.meta.env.VITE_API_URL || 'http://localhost:3000').replace(
+  /\/$/,
+  '',
+)
+
 const apiBase = baseConfigured.endsWith('/api') ? baseConfigured : `${baseConfigured}/api`
 
 function jeton() {
   let depuisStore = null
   try {
-    depuisStore = typeof auth.getToken === 'function' ? auth.getToken() : (auth.token ?? auth.accessToken)
+    depuisStore =
+      typeof auth.getToken === 'function' ? auth.getToken() : (auth.token ?? auth.accessToken)
   } catch {}
   const valeur = depuisStore?.value ?? depuisStore
   if (valeur) return String(valeur)
@@ -92,7 +107,10 @@ async function chargerSources() {
     try {
       const response = await appeler(urlCible(nom))
       const src = URL.createObjectURL(await response.blob())
-      if (maVersion !== version) { URL.revokeObjectURL(src); return }
+      if (maVersion !== version) {
+        URL.revokeObjectURL(src)
+        return
+      }
       sources[nom] = src
     } catch {
       if (maVersion === version) erreursImages[nom] = true
@@ -100,7 +118,10 @@ async function chargerSources() {
   }
 }
 watch(() => [props.type, props.targetId, ...props.images], chargerSources, { immediate: true })
-onBeforeUnmount(() => { ++version; viderSources() })
+onBeforeUnmount(() => {
+  ++version
+  viderSources()
+})
 
 async function ajouter(event) {
   const files = Array.from(event.target.files || [])
@@ -111,7 +132,12 @@ async function ajouter(event) {
     messageErreur.value = 'Maximum 5 photos par ajout et 10 par commentaire.'
     return
   }
-  if (files.some((f) => f.size > 5 * 1024 * 1024 || !['image/jpeg', 'image/png', 'image/webp'].includes(f.type))) {
+  if (
+    files.some(
+      (f) =>
+        f.size > 5 * 1024 * 1024 || !['image/jpeg', 'image/png', 'image/webp'].includes(f.type),
+    )
+  ) {
     messageErreur.value = 'Photos JPEG, PNG ou WebP, de 5 Mo maximum.'
     return
   }
@@ -145,13 +171,69 @@ async function supprimer(nom) {
 </script>
 
 <style scoped>
-.comment-images { margin-top: 9px; }
-.comment-images-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(115px,1fr)); gap: 9px; }
-.comment-image-item { position: relative; border: 1px solid #dee2e6; border-radius: 9px; overflow: hidden; min-height: 88px; }
-.comment-image-item img { width: 100%; height: 110px; display: block; object-fit: cover; }
-.comment-image-loading { display: grid; place-items: center; height: 88px; padding: 8px; font-size: .8rem; color: #6c757d; }
-.comment-image-remove { position: absolute; right: 5px; top: 5px; border: 0; background: #212529e8; color: white; border-radius: 50%; width: 26px; height: 26px; cursor: pointer; font-size: 20px; line-height: 1; }
-.comment-image-add { display: inline-flex; align-items: center; border: 1px dashed #198754; border-radius: 8px; padding: 9px 12px; margin-top: 9px; color: #146c43; cursor: pointer; font-size: .88rem; }
-.comment-image-input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-.comment-image-error { display: block; margin-top: 5px; color: #b02a37; }
+.comment-images {
+  margin-top: 9px;
+}
+.comment-images-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
+  gap: 9px;
+}
+.comment-image-item {
+  position: relative;
+  border: 1px solid #dee2e6;
+  border-radius: 9px;
+  overflow: hidden;
+  min-height: 88px;
+}
+.comment-image-item img {
+  width: 100%;
+  height: 110px;
+  display: block;
+  object-fit: cover;
+}
+.comment-image-loading {
+  display: grid;
+  place-items: center;
+  height: 88px;
+  padding: 8px;
+  font-size: 0.8rem;
+  color: #6c757d;
+}
+.comment-image-remove {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  border: 0;
+  background: #212529e8;
+  color: white;
+  border-radius: 50%;
+  width: 26px;
+  height: 26px;
+  cursor: pointer;
+  font-size: 20px;
+  line-height: 1;
+}
+.comment-image-add {
+  display: inline-flex;
+  align-items: center;
+  border: 1px dashed #198754;
+  border-radius: 8px;
+  padding: 9px 12px;
+  margin-top: 9px;
+  color: #146c43;
+  cursor: pointer;
+  font-size: 0.88rem;
+}
+.comment-image-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.comment-image-error {
+  display: block;
+  margin-top: 5px;
+  color: #b02a37;
+}
 </style>
