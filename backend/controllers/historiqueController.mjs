@@ -93,6 +93,7 @@ export async function getEmployeTaches(req, res, next) {
           .sort((a, b) => a.id - b.id)
           .map((s) => ({
             id: s.subTaskId,
+            workDaySubTaskId: s.id,
             titre: s.subTask ? s.subTask.titre : null,
             description: s.subTask ? s.subTask.description : null,
             SousTachesAFaire: {
