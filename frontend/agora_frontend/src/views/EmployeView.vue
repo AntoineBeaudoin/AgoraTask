@@ -2,59 +2,95 @@
   <section class="container py-5">
     <h1 class="mb-4 text-center">Tâches pour {{ authStore.getEmail() }} le {{ todayString() }}</h1>
     <TaskDescriptionModal />
-    <button class="btn btn-success mb-3" @click="printPage()"
-      v-if="taskStore.myTasksLoaded && taskStore.myTasks.length > 0">
-      <i class="bi bi-printer" aria-hidden="true"></i> Imprimer l'horaire</button>
-    <link rel="stylesheet" href="">
+    <button
+      class="btn btn-success mb-3"
+      @click="printPage()"
+      v-if="taskStore.myTasksLoaded && taskStore.myTasks.length > 0"
+    >
+      <i class="bi bi-printer" aria-hidden="true"></i> Imprimer l'horaire
+    </button>
+    <link rel="stylesheet" href="" />
 
-    <p v-if="taskStore.myTasksLoaded && taskStore.myTasks.length === 0" class="text-center text-muted">
+    <p
+      v-if="taskStore.myTasksLoaded && taskStore.myTasks.length === 0"
+      class="text-center text-muted"
+    >
       Aucune tâche ne vous est assignée.
     </p>
 
-    <form v-else class="mx-auto" @submit.prevent="submit" @reset.prevent="taskStore.loadEmployeeInterface()">
-      <div v-if="taskStore.myTasks.length > 1" class="d-flex flex-wrap align-items-center gap-2 mb-3 task-sort-actions" role="group" aria-label="Trier les tâches">
+    <form
+      v-else
+      class="mx-auto"
+      @submit.prevent="submit"
+      @reset.prevent="taskStore.loadEmployeeInterface()"
+    >
+      <div
+        v-if="taskStore.myTasks.length > 1"
+        class="d-flex flex-wrap align-items-center gap-2 mb-3 task-sort-actions"
+        role="group"
+        aria-label="Trier les tâches"
+      >
         <span class="text-muted small me-1">Trier par</span>
-        <button id="tri-heure-fin" type="button" class="btn btn-sm"
+        <button
+          id="tri-heure-fin"
+          type="button"
+          class="btn btn-sm"
           :class="critereTri === 'heureFin' ? 'btn-success' : 'btn-outline-success'"
-          :aria-pressed="critereTri === 'heureFin'" @click="critereTri = 'heureFin'">
+          :aria-pressed="critereTri === 'heureFin'"
+          @click="critereTri = 'heureFin'"
+        >
           Heure de fin
         </button>
-        <button id="tri-priorite" type="button" class="btn btn-sm"
+        <button
+          id="tri-priorite"
+          type="button"
+          class="btn btn-sm"
           :class="critereTri === 'priorite' ? 'btn-success' : 'btn-outline-success'"
-          :aria-pressed="critereTri === 'priorite'" @click="critereTri = 'priorite'">
+          :aria-pressed="critereTri === 'priorite'"
+          @click="critereTri = 'priorite'"
+        >
           Priorité
         </button>
       </div>
 
       <div v-for="task in tachesTriees" :key="task.tacheAFaireId" class="card mb-3">
-
         <div class="card-body">
           <div class="d-flex justify-content-between align-items-center">
             <div class="form-check d-flex align-items-center gap-2">
-              <input class="form-check-input" type="checkbox" :id="'task-' + task.tacheAFaireId"
-                :disabled="taskStore.isDaySubmitted" v-model="task.isCompleted" @change="toggleTaskCompletion(task)" />
+              <input
+                class="form-check-input"
+                type="checkbox"
+                :id="'task-' + task.tacheAFaireId"
+                :disabled="taskStore.isDaySubmitted"
+                v-model="task.isCompleted"
+                @change="toggleTaskCompletion(task)"
+              />
 
               <label class="form-check-label" :for="'task-' + task.tacheAFaireId">
                 {{ task.title }}
 
-                <span class="badge bg-secondary ms-2">
-                  Début : {{ task.heureDebut }}
-                </span>
-                <span class="badge bg-secondary ms-2">
-                  Fin : {{ task.heureFin }}
-                </span>
+                <span class="badge bg-secondary ms-2"> Début : {{ task.heureDebut }} </span>
+                <span class="badge bg-secondary ms-2"> Fin : {{ task.heureFin }} </span>
                 <span v-if="task.room" class="badge bg-secondary ms-2">
                   Local : {{ task.room }}
                 </span>
-                <button type="button" class="d-inline-block btn btn-outline-success btn-sm ms-2"
-                  :aria-expanded="isTaskCommentOpen(task)" @click="toggleTaskComment(task)">
+                <button
+                  type="button"
+                  class="d-inline-block btn btn-outline-success btn-sm ms-2"
+                  :aria-expanded="isTaskCommentOpen(task)"
+                  @click="toggleTaskComment(task)"
+                >
                   {{ isTaskCommentOpen(task) ? 'Masquer' : 'Commenter' }}
                 </button>
               </label>
             </div>
 
             <div class="d-flex gap-2">
-              <button type="button" class="btn btn-outline-success btn-sm task-details-btn" @click="openTaskDetails(task)">
+              <button
+                type="button"
+                class="btn btn-outline-success btn-sm task-details-btn"
+                @click="openTaskDetails(task)"
+              >
                 Détails
               </button>
             </div>
@@ -62,73 +98,124 @@
 
           <div class="mt-2">
             <div v-if="isTaskCommentOpen(task)" class="mt-1">
-              <label class="form-label small fw-bold mb-1">
-                Commentaire – {{ task.title }}
-              </label>
+              <label class="form-label small fw-bold mb-1"> Commentaire – {{ task.title }} </label>
 
-              <textarea class="form-control form-control-sm" rows="2" maxlength="1000"
-                placeholder="Commentaire sur cette tâche" :id="'comment-' + task.tacheAFaireId"
-                :readonly="taskStore.isDaySubmitted" v-model="task.commentaire"></textarea>
-              <CommentImages v-if="task.tacheAFaireId" type="task" :target-id="task.tacheAFaireId"
-                :images="task.commentImages ?? []" :editable="!taskStore.isDaySubmitted"
-                @update:images="mettreAJourImages(task, $event)" />
+              <textarea
+                class="form-control form-control-sm"
+                rows="2"
+                maxlength="1000"
+                placeholder="Commentaire sur cette tâche"
+                :id="'comment-' + task.tacheAFaireId"
+                :readonly="taskStore.isDaySubmitted"
+                v-model="task.commentaire"
+              ></textarea>
+              <CommentImages
+                v-if="task.tacheAFaireId"
+                type="task"
+                :target-id="task.tacheAFaireId"
+                :images="task.commentImages ?? []"
+                :editable="!taskStore.isDaySubmitted"
+                @update:images="mettreAJourImages(task, $event)"
+              />
             </div>
           </div>
 
           <div v-for="sub in task.sousTaches" :key="sub.id" class="ms-4 mt-2">
             <div class="d-flex align-items-center gap-2">
               <div class="form-check mb-0">
-                <input class="form-check-input" type="checkbox" :id="'sub-' + subKey(task, sub)"
-                  :disabled="taskStore.isDaySubmitted" v-model="sub.isCompleted" @change="save" />
+                <input
+                  class="form-check-input"
+                  type="checkbox"
+                  :id="'sub-' + subKey(task, sub)"
+                  :disabled="taskStore.isDaySubmitted"
+                  v-model="sub.isCompleted"
+                  @change="save"
+                />
                 <label class="form-check-label" :for="'sub-' + subKey(task, sub)">
                   {{ sub.titre }}
                 </label>
               </div>
 
-              <button type="button" class="btn btn-outline-success btn-sm" :aria-expanded="isSubCommentOpen(task, sub)"
-                @click="toggleSubComment(task, sub)">
+              <button
+                type="button"
+                class="btn btn-outline-success btn-sm"
+                :aria-expanded="isSubCommentOpen(task, sub)"
+                @click="toggleSubComment(task, sub)"
+              >
                 {{ isSubCommentOpen(task, sub) ? 'Masquer' : 'Commenter' }}
               </button>
             </div>
 
             <div v-if="isSubCommentOpen(task, sub)" class="mt-1">
-              <label class="form-label small fw-bold mb-1">
-                Commentaire – {{ sub.titre }}
-              </label>
+              <label class="form-label small fw-bold mb-1"> Commentaire – {{ sub.titre }} </label>
 
-              <textarea class="form-control form-control-sm" rows="2" maxlength="1000"
-                placeholder="Commentaire sur cette sous-tâche" :id="'sub-comment-' + subKey(task, sub)"
-                :readonly="taskStore.isDaySubmitted" v-model="sub.commentaire"></textarea>
-              <CommentImages v-if="sub.workDaySubTaskId" type="subtask" :target-id="sub.workDaySubTaskId"
-                :images="sub.commentImages ?? []" :editable="!taskStore.isDaySubmitted"
-                @update:images="mettreAJourImages(sub, $event)" />
+              <textarea
+                class="form-control form-control-sm"
+                rows="2"
+                maxlength="1000"
+                placeholder="Commentaire sur cette sous-tâche"
+                :id="'sub-comment-' + subKey(task, sub)"
+                :readonly="taskStore.isDaySubmitted"
+                v-model="sub.commentaire"
+              ></textarea>
+              <CommentImages
+                v-if="sub.workDaySubTaskId"
+                type="subtask"
+                :target-id="sub.workDaySubTaskId"
+                :images="sub.commentImages ?? []"
+                :editable="!taskStore.isDaySubmitted"
+                @update:images="mettreAJourImages(sub, $event)"
+              />
             </div>
           </div>
         </div>
 
-        <div v-if="printing || detailledTasks.has(task.tacheAFaireId)" class="card-footer bg-light task-details">
+        <div
+          v-if="printing || detailledTasks.has(task.tacheAFaireId)"
+          class="card-footer bg-light task-details"
+        >
           <TaskPdfPreview :documents="task.documents ?? []" />
           <TaskExternalLinks :links="task.externalLinks ?? []" />
         </div>
-
       </div>
 
       <div class="card-footer">
         <label for="dailyComment" class="form-label">Commentaire de la journée</label>
-        <textarea class="form-control" rows="2" maxlength="1000" id="dailyComment" name="dailyComment"
-          :readonly="taskStore.isDaySubmitted" v-model="taskStore.dailyComment"></textarea>
-        <CommentImages v-if="journeeId" type="day" :target-id="journeeId"
-          :images="taskStore.dailyCommentImages ?? []" :editable="!taskStore.isDaySubmitted"
-          @update:images="mettreAJourImagesJournee" />
+        <textarea
+          class="form-control"
+          rows="2"
+          maxlength="1000"
+          id="dailyComment"
+          name="dailyComment"
+          :readonly="taskStore.isDaySubmitted"
+          v-model="taskStore.dailyComment"
+        ></textarea>
+        <CommentImages
+          v-if="journeeId"
+          type="day"
+          :target-id="journeeId"
+          :images="taskStore.dailyCommentImages ?? []"
+          :editable="!taskStore.isDaySubmitted"
+          @update:images="mettreAJourImagesJournee"
+        />
       </div>
 
       <div v-if="!taskStore.isDaySubmitted" class="d-flex justify-content-center gap-2 mt-4">
-        <button type="submit" class="btn btn-success" id="btn-soumettre" :disabled="saving || !validation.valid">
+        <button
+          type="submit"
+          class="btn btn-success"
+          id="btn-soumettre"
+          :disabled="saving || !validation.valid"
+        >
           Soumettre
         </button>
       </div>
 
-      <p v-if="taskStore.isDaySubmitted" class="text-center text-success fw-bold mt-4" id="msg-soumission-reussie">
+      <p
+        v-if="taskStore.isDaySubmitted"
+        class="text-center text-success fw-bold mt-4"
+        id="msg-soumission-reussie"
+      >
         Journée soumise avec succès !
       </p>
 
@@ -136,8 +223,11 @@
         {{ message }}
       </p>
 
-      <p v-if="!taskStore.isDaySubmitted && !validation.valid && validation.message"
-        class="text-center text-muted small mt-2" id="msg-validation">
+      <p
+        v-if="!taskStore.isDaySubmitted && !validation.valid && validation.message"
+        class="text-center text-muted small mt-2"
+        id="msg-validation"
+      >
         {{ validation.message }}
       </p>
     </form>
@@ -153,7 +243,7 @@ import { todayString } from '@/utils/dateHelpers'
 import TaskDescriptionModal from '@/components/tasks/TaskDescriptionModal.vue'
 import TaskPdfPreview from '@/components/tasks/TaskPdfPreview.vue'
 import TaskExternalLinks from '@/components/tasks/TaskExternalLinks.vue'
-import CommentImages from '@/components/CommentImages.vue'
+import CommentImages from '@/components/assignations/CommentImages.vue'
 import 'bootstrap-icons/font/bootstrap-icons.css'
 
 const taskStore = useTaskStore()
@@ -167,7 +257,9 @@ const message = ref('')
 const printing = ref(false)
 const critereTri = ref('heureFin')
 
-const journeeId = computed(() => taskStore.workDayId ?? taskStore.workDay?.id ?? taskStore.day?.id ?? null)
+const journeeId = computed(
+  () => taskStore.workDayId ?? taskStore.workDay?.id ?? taskStore.day?.id ?? null,
+)
 
 function finEnMinutes(task) {
   const valeur = String(task.heureFin ?? task.occurrence?.heureFin ?? '')
@@ -187,15 +279,16 @@ function poidsPriorite(task) {
   ]
   for (const valeur of valeurs) {
     if (valeur == null || valeur === '') continue
-    const poids = typeof valeur === 'object'
-      ? valeur.weigth ?? valeur.weight
-      : valeur
+    const poids = typeof valeur === 'object' ? (valeur.weigth ?? valeur.weight) : valeur
     if (poids != null && poids !== '' && Number.isFinite(Number(poids))) return Number(poids)
     const libelle = String(
       typeof valeur === 'object'
-        ? valeur.task_priority ?? valeur.nom ?? valeur.label ?? ''
+        ? (valeur.task_priority ?? valeur.nom ?? valeur.label ?? '')
         : valeur,
-    ).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    )
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
     if (libelle.includes('important')) return 1
     if (libelle.includes('normal')) return 2
     if (libelle.includes('libre')) return 3
@@ -226,9 +319,7 @@ function mettreAJourImagesJournee(images) {
 }
 
 const validation = computed(() =>
-  taskStore.myTasks.length > 0
-    ? taskStore.validateSubmission()
-    : { valid: false, message: '' },
+  taskStore.myTasks.length > 0 ? taskStore.validateSubmission() : { valid: false, message: '' },
 )
 
 async function printPage() {
@@ -236,11 +327,13 @@ async function printPage() {
 
   await nextTick()
 
-  await new Promise(resolve => requestAnimationFrame(() => {
-    requestAnimationFrame(resolve)
-  }))
+  await new Promise((resolve) =>
+    requestAnimationFrame(() => {
+      requestAnimationFrame(resolve)
+    }),
+  )
 
-  await new Promise(resolve => setTimeout(resolve, 250))
+  await new Promise((resolve) => setTimeout(resolve, 250))
 
   if (document.fonts?.ready) {
     await document.fonts.ready
@@ -320,7 +413,7 @@ async function openTaskDetails(task) {
 
 async function afterPrint() {
   printing.value = false
-  await nextTick();
+  await nextTick()
 }
 
 async function save() {
@@ -333,9 +426,7 @@ async function save() {
     const ok = await taskStore.saveProgress()
 
     if (!taskStore.isDaySubmitted) {
-      message.value = ok
-        ? 'Progression enregistrée.'
-        : "Échec de l'enregistrement."
+      message.value = ok ? 'Progression enregistrée.' : "Échec de l'enregistrement."
     }
   } finally {
     saving.value = false
@@ -388,7 +479,9 @@ h1 {
   margin-top: 0;
   border: 2px solid #198754;
   cursor: pointer;
-  transition: background-color 0.15s, border-color 0.15s;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
 }
 
 .form-check-input:checked {
@@ -421,7 +514,10 @@ h1 {
 }
 
 .btn {
-  transition: background-color 0.2s, border-color 0.2s, box-shadow 0.2s;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    box-shadow 0.2s;
 }
 
 @media print {
