@@ -76,10 +76,10 @@ export const useTaskStore = defineStore('tasks', {
 
         this.myTasks = (response.data.tasks ?? []).map(task => ({
           ...task,
-          commentaire: task.comment ?? '',
+          commentaire: task.comment ?? task.commentaire ?? '',
           sousTaches: (task.sousTaches ?? []).map(sub => ({
             ...sub,
-            commentaire: sub.comment ?? '',
+            commentaire: sub.comment ?? sub.commentaire ?? '',
           })),
         }))
         this.workDayId = response.data.workDayId
