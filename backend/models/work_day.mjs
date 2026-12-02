@@ -21,6 +21,11 @@ const work_day = bd.define(
       type: DataTypes.TEXT,
       allowNull: true,
     },
+    commentImages: {
+      type: DataTypes.JSONB,
+      allowNull: false,
+      defaultValue: [],
+    },
     isSubmitted: {
       type: DataTypes.BOOLEAN,
       allowNull: false,
