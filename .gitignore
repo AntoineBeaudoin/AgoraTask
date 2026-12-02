@@ -1,5 +1,5 @@
 #Fichier d'images 
-uploads/comments/
+backend/uploads/comments/
 # Logs
 logs
 *.log
