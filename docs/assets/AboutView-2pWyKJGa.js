@@ -1,0 +1,1 @@
+import{_ as e,d as t,n,p as r}from"./index-Dlo7cuM0.js";var i={};function a(n,i){return e(),r(`main`,null,[...i[0]||=[t(`h1`,null,`Je suis la page about`,-1)]])}var o=n(i,[[`render`,a]]);export{o as default};
