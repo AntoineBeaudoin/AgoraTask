@@ -1,4 +1,3 @@
-// Relation between Task and TaskImage
 import bd from "./bd.mjs";
 import { Task } from "./task.mjs";
 import TaskPoste from "./task_poste.mjs";
@@ -181,7 +180,6 @@ sous_tache.hasMany(work_day_sub_task, {
   onDelete: "RESTRICT",
 });
 
-// Relations for paper form printing and scanning
 work_day.hasMany(printed_form, {
   foreignKey: "workDayId",
   as: "printedForms",

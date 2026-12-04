@@ -143,7 +143,7 @@ export async function analyzeCheckboxRegion(checkboxBuffer) {
 }
 
 /**
- * Recognizes all checkboxes on an aligned document page using template coordinates.
+ * Détecte toutes les cases à cocher sur une page de document alignée, à l’aide des coordonnées du modèle.
  */
 export async function recognizePageCheckboxes(alignedBuffer, elements, width = STANDARD_WIDTH, height = STANDARD_HEIGHT) {
   const checkboxElements = elements.filter((el) => el.elementType === "checkbox");
