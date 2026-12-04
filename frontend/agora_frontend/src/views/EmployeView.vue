@@ -1,5 +1,5 @@
 <template>
-  <section class="container py-5">
+  <section class="container py-5 employee-view">
 
     <div class="employee-calendar mb-4">
       <div class="calendar-controls d-flex align-items-center justify-content-center gap-3">
@@ -445,103 +445,6 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-h1 {
-  font-size: 1.7rem;
-}
-
-.employee-calendar {
-  max-width: 850px;
-  margin: 0 auto 2rem;
-}
-
-.calendar-nav {
-  width: 42px;
-  height: 42px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-#selectedDate {
-  width: 190px;
-  cursor: pointer;
-}
-
-@media (max-width: 576px) {
-  .employee-calendar h1 {
-    font-size: 1.35rem;
-  }
-
-  #selectedDate {
-    width: 165px;
-  }
-}
-
-.form-check-input {
-  width: 1.25em;
-  height: 1.25em;
-  margin-top: 0;
-  border: 2px solid #198754;
-  cursor: pointer;
-  transition: background-color 0.15s, border-color 0.15s;
-}
-
-.form-check-input:indeterminate {
-  background-color: #198754 !important;
-  border-color: #198754 !important;
-}
-
-.form-check-input:checked {
-  background-color: #198754;
-  border-color: #198754;
-}
-
-.form-check-input:disabled {
-  background-color: #e9ecef !important;
-  border-color: #adb5bd !important;
-  opacity: 1;
-  cursor: not-allowed;
-}
-
-.form-check-input:disabled:checked {
-  background-color: #198754 !important;
-  border-color: #198754 !important;
-}
-
-.form-check-input:disabled:indeterminate {
-  background-color: #198754 !important;
-  border-color: #198754 !important;
-}
-
-.form-check-input:focus {
-  border-color: #198754;
-  box-shadow: 0 0 0 0.2rem rgba(25, 135, 84, 0.2);
-}
-
-.form-check-label {
-  cursor: pointer;
-}
-
-.btn-success {
-  background-color: #198754;
-  border-color: #198754;
-}
-
-.btn-success:hover {
-  background-color: #157347;
-  border-color: #146c43;
-}
-
-.btn-outline-success:hover {
-  background-color: #198754;
-  border-color: #198754;
-}
-
-.btn {
-  transition: background-color 0.2s, border-color 0.2s, box-shadow 0.2s;
-}
-
 @media print {
   .btn {
     display: none !important;
