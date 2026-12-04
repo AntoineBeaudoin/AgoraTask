@@ -749,6 +749,21 @@
   padding: 27px 26px 24px;
 }
 
+.preview-thumb {
+  height: 150px;
+  object-fit: cover;
+}
+
+.scan-page-preview {
+  max-height: 460px;
+  object-fit: contain;
+}
+
+.cropped-preview {
+  max-height: 110px;
+  object-fit: contain;
+}
+
 @media print{
   nav *{
     display: none;
