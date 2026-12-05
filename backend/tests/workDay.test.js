@@ -44,6 +44,17 @@ describe("Tests en lien avec les journées de travail", function () {
       .set("Authorization", "Bearer " + token);
   }
 
+  function dateDemain() {
+    const date = new Date();
+    date.setDate(date.getDate() + 1);
+
+    return [
+      date.getFullYear(),
+      String(date.getMonth() + 1).padStart(2, "0"),
+      String(date.getDate()).padStart(2, "0"),
+    ].join("-");
+  }
+
   async function submit(id, body = {}) {
     return request(app)
       .post(`/api/work_day/submit/${id}`)
@@ -181,7 +192,7 @@ describe("Tests en lien avec les journées de travail", function () {
           [day, autreDay].find(
             (item) =>
               item &&
-              item.accountId === where.accountId &&
+              String(item.accountId) === String(where.accountId) &&
               item.date === where.date,
           ) || null
         );
@@ -192,8 +203,8 @@ describe("Tests en lien avec les journées de travail", function () {
           [day, autreDay].find(
             (item) =>
               item &&
-              item.id === where.id &&
-              item.accountId === where.accountId,
+              String(item.id) === String(where.id) &&
+              String(item.accountId) === String(where.accountId),
           ) || null
         );
       }
@@ -202,38 +213,34 @@ describe("Tests en lien avec les journées de travail", function () {
     });
 
     // Récupération des tâches associées à une journée.
-    vi.spyOn(work_day_task, "findAll").mockImplementation(async function (
-      options,
-    ) {
+    vi.spyOn(work_day_task, "findAll").mockImplementation(async function (options) {
       return [dayTask, autreDay?.tasks?.[0]].filter(
-        (item) => item && item.workDayId === options.where.workDayId,
+        (item) =>
+          item &&
+          String(item.workDayId) === String(options.where.workDayId),
       );
     });
 
     // Récupération d'une tâche précise.
-    vi.spyOn(work_day_task, "findOne").mockImplementation(async function (
-      options,
-    ) {
+    vi.spyOn(work_day_task, "findOne").mockImplementation(async function (options) {
       return (
         [dayTask, autreDay?.tasks?.[0]].find(
           (item) =>
             item &&
-            item.id === options.where.id &&
-            item.workDayId === options.where.workDayId,
+            String(item.id) === String(options.where.id) &&
+            String(item.workDayId) === String(options.where.workDayId),
         ) || null
       );
     });
 
     // Récupération d'une sous-tâche précise.
-    vi.spyOn(work_day_sub_task, "findOne").mockImplementation(async function (
-      options,
-    ) {
+    vi.spyOn(work_day_sub_task, "findOne").mockImplementation(async function (options) {
       return (
         [daySubTask, autreDay?.tasks?.[0]?.subTasks?.[0]].find(
           (item) =>
             item &&
-            item.id === options.where.id &&
-            item.workDayTaskId === options.where.workDayTaskId,
+            String(item.id) === String(options.where.id) &&
+            String(item.workDayTaskId) === String(options.where.workDayTaskId),
         ) || null
       );
     });
@@ -518,5 +525,62 @@ describe("Tests en lien avec les journées de travail", function () {
     await autreDay.reload();
 
     expect(autreDay.comment).toBeNull();
+  });
+
+  it("refuse de sauvegarder une journée de travail dans le futur", async function () {
+    day.date = dateDemain();
+
+    const response = await save(day.id, {
+      comment: "Tentative de sauvegarde",
+      tasks: [
+        {
+          id: dayTask.id,
+          isCompleted: true,
+          comment: "Terminé",
+        },
+      ],
+    });
+
+    expect(response.status).toBe(403);
+    expect(response.body.message).toBe(
+      "Impossible de sauvegarder une journée dans le futur.",
+    );
+
+    expect(day.comment).toBeNull();
+    expect(dayTask.isCompleted).toBe(false);
+    expect(dayTask.comment).toBeNull();
+  });
+
+  it("refuse de soumettre une journée de travail dans le futur", async function () {
+    day.date = dateDemain();
+
+    const response = await submit(day.id, {
+      comment: "Tentative de soumission",
+      tasks: [
+        {
+          id: dayTask.id,
+          isCompleted: true,
+          comment: "Terminé",
+          subTasks: [
+            {
+              id: daySubTask.id,
+              isCompleted: true,
+              comment: "Terminé",
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(response.status).toBe(403);
+    expect(response.body.message).toBe(
+      "Impossible de soumettre une journée dans le futur.",
+    );
+
+    expect(day.isSubmitted).toBe(false);
+    expect(day.comment).toBeNull();
+
+    expect(dayTask.isCompleted).toBe(false);
+    expect(daySubTask.isCompleted).toBe(false);
   });
 });
