@@ -32,16 +32,14 @@ describe("Tests des tâches de l'employé", function () {
   let journee, autreJournee;
   let assignation, autreAssignation, sousTache, sousTacheAutreTache;
 
-  function corps(isCompleted, commentaire, sousTaches) {
+  function corps(isCompleted, commentaire, sousTaches = []) {
     return {
-      tasks: [
-        {
-          tacheAFaireId: assignation.id,
-          isCompleted: isCompleted,
-          commentaire: commentaire,
-          sousTaches: sousTaches || [],
-        },
-      ],
+      tasks: [{
+        id: assignation.id,
+        isCompleted,
+        comment: commentaire,
+        subTasks: sousTaches,
+      }],
     };
   }
 
@@ -258,18 +256,13 @@ describe("Tests des tâches de l'employé", function () {
     );
 
     // Mock de la recherche d'une sous-tâche assignée
-    vi.spyOn(work_day_sub_task, "findOne").mockImplementation(
-      async function ({ where }) {
-        if (
-          where.workDayTaskId === assignation.id &&
-          where.subTaskId === sousTache.id
-        ) {
-          return fausseSousTache;
-        }
-
-        return null;
-      },
-    );
+    vi.spyOn(work_day_sub_task, "findOne").mockImplementation(async ({ where }) => {
+      return assignation.subTasks.find(
+        (subTask) =>
+          subTask.id === where.id &&
+          subTask.workDayTaskId === where.workDayTaskId
+      ) ?? null;
+    });
 
     vi.spyOn(work_day_sub_task, "findAll").mockImplementation(
       async function ({ where }) {
@@ -413,33 +406,47 @@ describe("Tests des tâches de l'employé", function () {
     });
 
     it("enregistre la progression d'une sous-tâche sans créer de doublon", async function () {
-      await sauvegarder(
-        corps(false, null, [{ id: sousTache.id, isCompleted: true }]),
-      );
+      await sauvegarder(corps(false, "", [
+        {
+          id: assignation.subTasks[0].id,
+          isCompleted: true,
+          comment: "",
+        },
+      ]));
 
       let rows = await work_day_sub_task.findAll({
         where: { workDayTaskId: assignation.id },
       });
+
       expect(rows).toHaveLength(1);
       expect(rows[0].subTaskId).toBe(sousTache.id);
       expect(rows[0].isCompleted).toBe(true);
 
       await sauvegarder(
-        corps(false, null, [{ id: sousTache.id, isCompleted: false }]),
+        corps(false, null, [
+          {
+            id: assignation.subTasks[0].id,
+            isCompleted: false,
+          },
+        ]),
       );
 
       rows = await work_day_sub_task.findAll({
         where: { workDayTaskId: assignation.id },
       });
+
       expect(rows).toHaveLength(1);
       expect(rows[0].isCompleted).toBe(false);
     });
 
     it("retourne la progression sauvegardée d'une sous-tâche dans la liste", async function () {
-      await sauvegarder(
-        corps(false, null, [{ id: sousTache.id, isCompleted: true }]),
-      );
-
+      await sauvegarder(corps(false, "", [
+        {
+          id: assignation.subTasks[0].id,
+          isCompleted: true,
+          comment: "",
+        },
+      ]));
       const response = await mesTaches();
 
       expect(response.status).toBe(200);
