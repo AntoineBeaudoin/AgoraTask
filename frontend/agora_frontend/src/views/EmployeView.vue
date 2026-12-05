@@ -166,7 +166,6 @@ import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from
 import { useTaskStore } from '@/stores/taskStore.js'
 import { useAuthStore } from '@/stores/auth'
 import { useModalStore } from '@/stores/modalStore.js'
-import { useWorkWeekStore } from '@/stores/workWeekStore'
 import { todayString, addDays } from '@/utils/dateHelpers'
 import TaskDescriptionModal from '@/components/tasks/TaskDescriptionModal.vue'
 import TaskPdfPreview from '@/components/tasks/TaskPdfPreview.vue'
@@ -176,7 +175,6 @@ import 'bootstrap-icons/font/bootstrap-icons.css'
 const taskStore = useTaskStore()
 const authStore = useAuthStore()
 const modalStore = useModalStore()
-const workWeekStore = useWorkWeekStore()
 const detailledTasks = reactive(new Set())
 const openSubComments = reactive(new Set())
 const openTaskComments = reactive(new Set())
@@ -231,7 +229,6 @@ function selectDate(date) {
 async function loadSelectedDay(date) {
   await taskStore.loadEmployeeInterface(date)
 }
-
 
 const validation = computed(() =>
   taskStore.myTasks.length > 0
