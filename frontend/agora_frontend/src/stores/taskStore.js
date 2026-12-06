@@ -61,25 +61,32 @@ export const useTaskStore = defineStore('tasks', {
       }
     },
 
-    async loadEmployeeInterface() {
+    async loadEmployeeInterface(date) {
       try {
         this.dailyComment = ''
         this.isDaySubmitted = false
         this.workDayId = null
         this.myTasksLoaded = false
 
-        const response = await apiFetch('/task/mine')
+        const response = await apiFetch(`/task/mine?date=${encodeURIComponent(date)}`)
 
         if (!response || response.status !== 200) {
           throw new Error(`HTTP ${response ? response.status : 'erreur'}`)
         }
 
-        this.myTasks = response.data.tasks
+        this.myTasks = (response.data.tasks ?? []).map(task => ({
+          ...task,
+          commentaire: task.comment ?? task.commentaire ?? '',
+          sousTaches: (task.sousTaches ?? []).map(sub => ({
+            ...sub,
+            commentaire: sub.comment ?? sub.commentaire ?? '',
+          })),
+        }))
         this.workDayId = response.data.workDayId
         this.isDaySubmitted = response.data.isDaySubmitted
         this.dailyComment = response.data.dailyComment ?? ''
-
         this.myTasksLoaded = true
+
       } catch (err) {
         console.log(`HTTP ${err}`)
       }
@@ -97,28 +104,39 @@ export const useTaskStore = defineStore('tasks', {
       }
     },
 
+
     async saveProgress() {
       if (this.isDaySubmitted) return false
-      const workDayId = this.myTasks[0]?.workDayId
+
+      // Utiliser workDayId directement, même si la journée
+      // ne contient aucune tâche.
+      const workDayId = this.workDayId
       if (!workDayId) return false
 
       const tasks = this.myTasks.map((task) => ({
         id: task.tacheAFaireId,
         isCompleted: task.isCompleted === true,
+        comment: task.commentaire ?? '',
         subTasks: (task.sousTaches || []).map((sub) => ({
           id: sub.workDaySubTaskId,
           isCompleted: sub.isCompleted === true,
+          comment: sub.commentaire ?? '',
         })),
       }))
 
       try {
         const response = await apiFetch(`/work_day/${workDayId}`, {
           method: 'PATCH',
-          body: JSON.stringify({ tasks }),
+          body: JSON.stringify({
+            comment: this.dailyComment,
+            tasks,
+          }),
         })
+
         if (!response || response.status !== 200) {
           throw new Error(`HTTP ${response ? response.status : 'erreur'}`)
         }
+
         return true
       } catch (err) {
         console.log(err)

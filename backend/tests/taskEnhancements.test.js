@@ -12,6 +12,7 @@ import {
   sous_tache,
   task_priority,
   work_day,
+  work_week,
   work_day_task,
   work_day_sub_task,
 } from "../models/bd_index.mjs";
@@ -23,18 +24,53 @@ describe("Tests des améliorations des tâches (PDF, liens externes et priorité
   let employe, token;
 
   async function cleanDatabase() {
-    await work_day_sub_task.destroy({ where: {} });
-    await work_day_task.destroy({ where: {} });
-    await work_day.destroy({ where: {} });
-    await occurrence_de_tache.destroy({ where: {} });
-    await sous_tache.destroy({ where: {} });
-    await TaskImage.destroy({ where: {} });
-    await TaskDocument.destroy({ where: {} });
-    await TaskLink.destroy({ where: {} });
-    await Task.destroy({ where: {} });
-    await task_priority.destroy({ where: {} });
-    await Compte.destroy({ where: {} });
-  }
+  await work_day_sub_task.destroy({ where: {} });
+  await work_day_task.destroy({ where: {} });
+  await work_day.destroy({ where: {} });
+  await work_week.destroy({ where: {} });
+
+  await occurrence_de_tache.destroy({ where: {} });
+  await sous_tache.destroy({ where: {} });
+  await TaskImage.destroy({ where: {} });
+  await TaskDocument.destroy({ where: {} });
+  await TaskLink.destroy({ where: {} });
+  await Task.destroy({ where: {} });
+  await task_priority.destroy({ where: {} });
+  await Compte.destroy({ where: {} });
+}
+
+  async function createWorkDay(accountId, date = todayString()) {
+  const dateObj = new Date(`${date}T00:00:00Z`);
+
+  // Détermine le lundi de la semaine.
+  const dayOfWeek = (dateObj.getUTCDay() + 6) % 7;
+  dateObj.setUTCDate(dateObj.getUTCDate() - dayOfWeek);
+
+  const beginningDate = dateObj.toISOString().slice(0, 10);
+
+  // Détermine le dimanche de la semaine.
+  dateObj.setUTCDate(dateObj.getUTCDate() + 6);
+
+  const endDate = dateObj.toISOString().slice(0, 10);
+
+  const [week] = await work_week.findOrCreate({
+    where: {
+      accountId,
+      beginningDate,
+    },
+    defaults: {
+      accountId,
+      beginningDate,
+      endDate,
+    },
+  });
+
+  return work_day.create({
+    accountId,
+    date,
+    workWeekId: week.id,
+  });
+}
 
   beforeAll(async () => {
     await bd.authenticate();
@@ -197,10 +233,7 @@ describe("Tests des améliorations des tâches (PDF, liens externes et priorité
       expect(task2.documents).toHaveLength(1);
       expect(task2.documents[0].filename).toBe("doc2.pdf");
 
-      const journee = await work_day.create({
-        accountId: employe.id,
-        date: todayString(),
-      });
+      const journee = await createWorkDay(employe.id);
       await work_day_task.create({
         workDayId: journee.id,
         taskId: task1.id,
@@ -478,7 +511,7 @@ describe("Tests des améliorations des tâches (PDF, liens externes et priorité
       expect(resOther.status).toBe(201);
       const otherTask = resOther.body.data;
 
-      const wd = await work_day.create({ accountId: employe.id, date: todayString() });
+      const wd = await createWorkDay(employe.id);
       const wdt1 = await work_day_task.create({
         workDayId: wd.id,
         taskId: t1.id,
