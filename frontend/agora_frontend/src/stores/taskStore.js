@@ -45,7 +45,7 @@ function imagesValides(valeur) {
 function trouverTacheJournee(task, journee) {
   if (!journee?.tasks?.length) return null
 
-  const affectationId = task.tacheAFaireId ?? task.workDayTaskId
+  const affectationId = task.workDayTaskId
 
   if (affectationId == null) return null
 
