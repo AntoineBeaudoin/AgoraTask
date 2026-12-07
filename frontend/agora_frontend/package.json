@@ -2,9 +2,9 @@
   "name": "agora_frontend",
   "version": "4.1.0",
   "private": true,
-  "description": "This template should help get you started developing with Vue 3 in Vite.",
+  "description": "Frontend Vue 3 en Vite d'AgoraTask permettant de gérer l'affichage de l'api backend de AgoraTask",
   "license": "ISC",
-  "author": "",
+  "author": "Julien Morel,Antoine Beaudoin,Moussa Dembélé, Evann Marck-Alioune Fofana",
   "type": "module",
   "main": "eslint.config.js",
   "scripts": {
