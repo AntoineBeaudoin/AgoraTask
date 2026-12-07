@@ -3,7 +3,7 @@
   "version": "4.2.0",
   "description": "API d'AgoraTask permettant de gérer les tâches et les employés à l'aide de requêtes HTTP.",
   "license": "ISC",
-  "author": "Julien Morel,Antoine Beaudoin,Moussa Dembélé, Evan",
+  "author": "Julien Morel,Antoine Beaudoin,Moussa Dembélé, Evann Marck-Alioune Fofana",
   "type": "commonjs",
   "main": "app.mjs",
   "directories": {
@@ -13,21 +13,27 @@
     "start": "node app.mjs",
     "start:local": "node --env-file=.env app.mjs",
     "dev": "nodemon --exec \"node -r dotenv/config\" app.mjs",
+    "pretest": "node --input-type=module -e \"process.env.NODE_ENV='test'; await import('dotenv/config'); const url=process.env.DATABASE_URL_TEST; if(!url) throw Error('DATABASE_URL_TEST manquante'); const expected=decodeURIComponent(new URL(url).pathname.slice(1)); const production=process.env.DATABASE_URL; if(production){const a=new URL(url); const b=new URL(production); if(a.host===b.host && a.pathname===b.pathname) throw Error('La BD de test correspond à la BD principale');} const {default:bd}=await import('./models/bd.mjs'); await import('./models/bd_index.mjs'); try {const [[r]]=await bd.query('SELECT current_database() AS name'); if(r.name!==expected) throw Error('Mauvaise BD : '+r.name+' (attendue : '+expected+')'); await bd.sync({force:false});} finally {await bd.close();}\"",
     "test": "vitest run --no-file-parallelism",
     "test:watch": "vitest --no-file-parallelism"
   },
   "dependencies": {
+    "@techstark/opencv-js": "^5.0.0-release.1",
     "@vercel/blob": "^2.8.0",
     "bcrypt": "^6.0.0",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "jsonwebtoken": "^9.0.3",
-    "multer": "^2.5.0",
+    "jsqr": "^1.4.0",
+    "multer": "^2.4.0",
     "nodemon": "^3.1.14",
+    "pdfkit": "^0.21.0",
     "pg": "^8.23.0",
     "pg-hstore": "^2.3.4",
-    "sequelize": "^6.37.8"
+    "qrcode": "^1.5.4",
+    "sequelize": "^6.37.8",
+    "sharp": "^0.35.5"
   },
   "devDependencies": {
     "supertest": "^7.3.1",
