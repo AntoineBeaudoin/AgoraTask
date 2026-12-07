@@ -16,8 +16,6 @@ import {
   work_day_sub_task,
 } from "../models/bd_index.mjs";
 
-// Simulation de Sequelize.
-// Aucune connexion ni modification de PostgreSQL.
 vi.mock("../models/bd_index.mjs", () => ({
   Compte: {
     findAll: vi.fn(),
@@ -36,27 +34,27 @@ vi.mock("../models/bd_index.mjs", () => ({
 
 const DATE = "2026-11-12";
 
-function creerReponse() {
+function createResponse() {
   return {
     status: vi.fn().mockReturnThis(),
     json: vi.fn().mockReturnThis(),
   };
 }
 
-async function appeler(fonction, req) {
-  const res = creerReponse();
+async function invokeController(controller, req) {
+  const res = createResponse();
   const next = vi.fn();
 
-  await fonction(req, res, next);
+  await controller(req, res, next);
 
   return { res, next };
 }
 
-function utilisateur(id = 7, role = "personnel_de_terrain") {
+function makeUser(id = 7, role = "personnel_de_terrain") {
   return { id, role };
 }
 
-function jourHistorique() {
+function makeHistoryDay() {
   return {
     id: 80,
     accountId: 7,
@@ -102,13 +100,11 @@ beforeEach(() => {
   work_day.findOne.mockResolvedValue(null);
 });
 
-// ==================================================
-// GET EMPLOYE EN SERVICE
-// ==================================================
-
 describe("historiqueController - getEmployeEnService", () => {
   it("refuse une date absente", async () => {
-    const { res, next } = await appeler(getEmployeEnService, { query: {} });
+    const { res, next } = await invokeController(getEmployeEnService, {
+      query: {},
+    });
 
     expect(next).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -121,7 +117,7 @@ describe("historiqueController - getEmployeEnService", () => {
   });
 
   it("refuse une date incorrecte", async () => {
-    const { res, next } = await appeler(getEmployeEnService, {
+    const { res, next } = await invokeController(getEmployeEnService, {
       query: { date: "invalide" },
     });
 
@@ -135,7 +131,7 @@ describe("historiqueController - getEmployeEnService", () => {
   });
 
   it("récupère les employés et leurs journées à la date demandée", async () => {
-    const { res, next } = await appeler(getEmployeEnService, {
+    const { res, next } = await invokeController(getEmployeEnService, {
       query: { date: DATE },
     });
 
@@ -175,7 +171,7 @@ describe("historiqueController - getEmployeEnService", () => {
   });
 
   it("détecte les employés ayant des tâches non terminées", async () => {
-    const donnees = [
+    const records = [
       {
         id: 7,
         prenom: "Clara",
@@ -206,12 +202,12 @@ describe("historiqueController - getEmployeEnService", () => {
     ];
 
     Compte.findAll.mockResolvedValue(
-      donnees.map((donnee) => ({
-        toJSON: () => structuredClone(donnee),
+      records.map((record) => ({
+        toJSON: () => structuredClone(record),
       })),
     );
 
-    const { res, next } = await appeler(getEmployeEnService, {
+    const { res, next } = await invokeController(getEmployeEnService, {
       query: { date: DATE },
     });
 
@@ -239,25 +235,21 @@ describe("historiqueController - getEmployeEnService", () => {
   });
 
   it("transmet les erreurs de Sequelize", async () => {
-    const erreur = new Error("PostgreSQL indisponible");
+    const error = new Error("PostgreSQL indisponible");
 
-    Compte.findAll.mockRejectedValue(erreur);
+    Compte.findAll.mockRejectedValue(error);
 
-    const { res, next } = await appeler(getEmployeEnService, {
+    const { res, next } = await invokeController(getEmployeEnService, {
       query: { date: DATE },
     });
 
-    expect(next).toHaveBeenCalledWith(erreur);
+    expect(next).toHaveBeenCalledWith(error);
     expect(res.json).not.toHaveBeenCalled();
   });
 });
 
-// ==================================================
-// GET EMPLOYE TACHES
-// ==================================================
-
 describe("historiqueController - getEmployeTaches", () => {
-  function requete() {
+  function makeRequest() {
     return {
       params: {
         compteId: "7",
@@ -269,7 +261,7 @@ describe("historiqueController - getEmployeTaches", () => {
   }
 
   it("refuse une date absente", async () => {
-    const { res, next } = await appeler(getEmployeTaches, {
+    const { res, next } = await invokeController(getEmployeTaches, {
       params: { compteId: "7" },
       query: {},
     });
@@ -285,7 +277,7 @@ describe("historiqueController - getEmployeTaches", () => {
   });
 
   it("filtre les tâches par employé et date", async () => {
-    const { next } = await appeler(getEmployeTaches, requete());
+    const { next } = await invokeController(getEmployeTaches, makeRequest());
 
     const options = work_day_task.findAll.mock.calls[0][0];
 
@@ -329,7 +321,10 @@ describe("historiqueController - getEmployeTaches", () => {
   });
 
   it("retourne 404 si aucune tâche n'existe", async () => {
-    const { res, next } = await appeler(getEmployeTaches, requete());
+    const { res, next } = await invokeController(
+      getEmployeTaches,
+      makeRequest(),
+    );
 
     expect(next).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -385,7 +380,10 @@ describe("historiqueController - getEmployeTaches", () => {
       },
     ]);
 
-    const { res, next } = await appeler(getEmployeTaches, requete());
+    const { res, next } = await invokeController(
+      getEmployeTaches,
+      makeRequest(),
+    );
 
     expect(res.status).toHaveBeenCalledWith(200);
 
@@ -449,7 +447,10 @@ describe("historiqueController - getEmployeTaches", () => {
       },
     ]);
 
-    const { res, next } = await appeler(getEmployeTaches, requete());
+    const { res, next } = await invokeController(
+      getEmployeTaches,
+      makeRequest(),
+    );
 
     expect(res.json.mock.calls[0][0].data[0]).toMatchObject({
       occurrence_de_tache: {
@@ -462,23 +463,22 @@ describe("historiqueController - getEmployeTaches", () => {
   });
 
   it("transmet les erreurs de consultation", async () => {
-    const erreur = new Error("Erreur de requête");
+    const error = new Error("Erreur de requête");
 
-    work_day_task.findAll.mockRejectedValue(erreur);
+    work_day_task.findAll.mockRejectedValue(error);
 
-    const { res, next } = await appeler(getEmployeTaches, requete());
+    const { res, next } = await invokeController(
+      getEmployeTaches,
+      makeRequest(),
+    );
 
-    expect(next).toHaveBeenCalledWith(erreur);
+    expect(next).toHaveBeenCalledWith(error);
     expect(res.json).not.toHaveBeenCalled();
   });
 });
 
-// ==================================================
-// GET HISTORY DAY
-// ==================================================
-
 describe("historiqueController - getHistoryDay", () => {
-  function requete(compteId = "7", user = utilisateur()) {
+  function makeRequest(compteId = "7", user = makeUser()) {
     return {
       params: { compteId },
       query: { date: DATE },
@@ -487,10 +487,10 @@ describe("historiqueController - getHistoryDay", () => {
   }
 
   it("refuse une date absente", async () => {
-    const req = requete();
+    const req = makeRequest();
     req.query = {};
 
-    const { next, res } = await appeler(getHistoryDay, req);
+    const { next, res } = await invokeController(getHistoryDay, req);
 
     expect(next).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -505,7 +505,10 @@ describe("historiqueController - getHistoryDay", () => {
   it.each(["0", "-2", "abc", "1.5"])(
     "refuse un compteId invalide (%s)",
     async (id) => {
-      const { next, res } = await appeler(getHistoryDay, requete(id));
+      const { next, res } = await invokeController(
+        getHistoryDay,
+        makeRequest(id),
+      );
 
       expect(next).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -519,9 +522,9 @@ describe("historiqueController - getHistoryDay", () => {
   );
 
   it("interdit à un employé de consulter la journée d'un autre", async () => {
-    const { next, res } = await appeler(
+    const { next, res } = await invokeController(
       getHistoryDay,
-      requete("8", utilisateur(7, "personnel_de_terrain")),
+      makeRequest("8", makeUser(7, "personnel_de_terrain")),
     );
 
     expect(next).toHaveBeenCalledWith(
@@ -535,13 +538,13 @@ describe("historiqueController - getHistoryDay", () => {
   });
 
   it("autorise un employé à consulter sa journée soumise", async () => {
-    const valeur = jourHistorique();
+    const workdayData = makeHistoryDay();
 
     work_day.findOne.mockResolvedValue({
-      toJSON: () => valeur,
+      toJSON: () => workdayData,
     });
 
-    const { res, next } = await appeler(getHistoryDay, requete());
+    const { res, next } = await invokeController(getHistoryDay, makeRequest());
 
     expect(work_day.findOne).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -581,7 +584,7 @@ describe("historiqueController - getHistoryDay", () => {
 
     expect(res.json).toHaveBeenCalledWith({
       status: 200,
-      data: valeur,
+      data: workdayData,
     });
 
     expect(next).not.toHaveBeenCalled();
@@ -591,12 +594,12 @@ describe("historiqueController - getHistoryDay", () => {
     "autorise un %s à consulter la journée d'un employé",
     async (role) => {
       work_day.findOne.mockResolvedValue({
-        toJSON: () => jourHistorique(),
+        toJSON: () => makeHistoryDay(),
       });
 
-      const { res, next } = await appeler(
+      const { res, next } = await invokeController(
         getHistoryDay,
-        requete("7", utilisateur(99, role)),
+        makeRequest("7", makeUser(99, role)),
       );
 
       expect(res.json).toHaveBeenCalledWith(
@@ -611,10 +614,10 @@ describe("historiqueController - getHistoryDay", () => {
 
   it("renvoie les commentaires et images aux trois niveaux", async () => {
     work_day.findOne.mockResolvedValue({
-      toJSON: jourHistorique,
+      toJSON: makeHistoryDay,
     });
 
-    const { res, next } = await appeler(getHistoryDay, requete());
+    const { res, next } = await invokeController(getHistoryDay, makeRequest());
 
     const data = res.json.mock.calls[0][0].data;
 
@@ -639,7 +642,7 @@ describe("historiqueController - getHistoryDay", () => {
   });
 
   it("retourne 404 si la journée soumise n'existe pas", async () => {
-    const { next, res } = await appeler(getHistoryDay, requete());
+    const { next, res } = await invokeController(getHistoryDay, makeRequest());
 
     expect(next).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -651,13 +654,13 @@ describe("historiqueController - getHistoryDay", () => {
   });
 
   it("transmet une erreur lors de la lecture de l'historique", async () => {
-    const erreur = new Error("Lecture impossible");
+    const error = new Error("Lecture impossible");
 
-    work_day.findOne.mockRejectedValue(erreur);
+    work_day.findOne.mockRejectedValue(error);
 
-    const { next, res } = await appeler(getHistoryDay, requete());
+    const { next, res } = await invokeController(getHistoryDay, makeRequest());
 
-    expect(next).toHaveBeenCalledWith(erreur);
+    expect(next).toHaveBeenCalledWith(error);
     expect(res.json).not.toHaveBeenCalled();
   });
 });
