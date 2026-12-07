@@ -5,6 +5,17 @@
     <button class="btn btn-success mb-3" @click="printPage()"
       v-if="taskStore.myTasksLoaded && taskStore.myTasks.length > 0">
       <i class="bi bi-printer" aria-hidden="true"></i> Imprimer l'horaire</button>
+
+    <button type="button" class="btn btn-outline-dark mb-3 ms-2" @click="downloadPdfForm()"
+      v-if="taskStore.myTasksLoaded && taskStore.myTasks.length > 0">
+      <i class="bi bi-qr-code" aria-hidden="true"></i> Formulaire PDF (QR)
+    </button>
+
+    <RouterLink to="/scan" class="btn btn-primary mb-3 ms-2"
+      v-if="taskStore.myTasksLoaded && taskStore.myTasks.length > 0 && !taskStore.isDaySubmitted">
+      <i class="bi bi-camera" aria-hidden="true"></i> Numériser un formulaire
+    </RouterLink>
+    
     <link rel="stylesheet" href="">
 
     <p v-if="taskStore.myTasksLoaded && taskStore.myTasks.length === 0" class="text-center text-muted">
@@ -40,7 +51,8 @@
             </div>
 
             <div class="d-flex gap-2">
-              <button type="button" class="btn btn-outline-success btn-sm task-details-btn" @click="openTaskDetails(task)">
+              <button type="button" class="btn btn-outline-success btn-sm task-details-btn"
+                @click="openTaskDetails(task)">
                 Détails
               </button>
             </div>
@@ -126,6 +138,7 @@ import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from
 import { useTaskStore } from '@/stores/taskStore.js'
 import { useAuthStore } from '@/stores/auth'
 import { useModalStore } from '@/stores/modalStore.js'
+import { useScanStore } from '@/stores/scanStore.js'
 import { todayString } from '@/utils/dateHelpers'
 import TaskDescriptionModal from '@/components/tasks/TaskDescriptionModal.vue'
 import TaskPdfPreview from '@/components/tasks/TaskPdfPreview.vue'
@@ -164,6 +177,16 @@ async function printPage() {
   }
 
   window.print()
+}
+
+async function downloadPdfForm() {
+  message.value = ''
+  try {
+    const scanStore = useScanStore()
+    await scanStore.downloadPrintablePdf(todayString())
+  } catch (err) {
+    message.value = err.message || 'Impossible de générer le formulaire PDF.'
+  }
 }
 
 function isTaskCommentOpen(task) {
