@@ -61,6 +61,16 @@ const router = createRouter({
       meta: { title: 'Portail employé', requireAuth: true, role: 'personnel_de_terrain' },
     },
     {
+      path: '/scan',
+      name: 'formScan',
+      component: () => import('../views/FormScanView.vue'),
+      meta: {
+        title: 'Numériser un formulaire',
+        requireAuth: true,
+        roles: ['personnel_de_terrain', 'coordonnateur', 'administrateur'],
+      },
+    },
+    {
       path: '/GestionEmployes',
       name: 'GestionEmployes',
       component: GestionEmployesView,
