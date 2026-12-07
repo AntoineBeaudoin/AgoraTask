@@ -61,7 +61,7 @@ const chargement = ref(false)
 const messageErreur = ref('')
 let version = 0
 
-const baseConfigured = String(import.meta.env.VITE_API_URL || 'http://localhost:3000').replace(
+const baseConfigured = String(import.meta.env.VITE_API_BASE || 'http://localhost:3000').replace(
   /\/$/,
   '',
 )
