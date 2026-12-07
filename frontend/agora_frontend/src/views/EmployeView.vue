@@ -26,7 +26,7 @@
       </div>
 
       <h1 class="mt-4 mb-0 text-center">
-        Tâches pour {{ authStore.getEmail() }} le {{ formattedSelectedDate }}
+        Tâches pour {{ authStore.getFullName() }} le {{ formattedSelectedDate }}
       </h1>
     </div>
 
