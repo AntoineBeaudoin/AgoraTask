@@ -200,6 +200,7 @@ describe('EmployeView.vue', () => {
 
     useAuthStore.mockReturnValue({
       getEmail: vi.fn(() => 'employe@example.com'),
+      getFullName: vi.fn(() => 'Lorem Ipsum')
     })
 
     window.print = vi.fn()
@@ -236,7 +237,7 @@ describe('EmployeView.vue', () => {
     const wrapper = createWrapper()
     await nextTick()
 
-    expect(wrapper.text()).toContain('employe@example.com')
+    expect(wrapper.text()).toContain('Lorem Ipsum')
     expect(wrapper.text()).toContain('Inspection sécurité')
     expect(wrapper.text()).toContain('08:00')
     expect(wrapper.text()).toContain('09:00')
