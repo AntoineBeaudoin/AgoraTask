@@ -41,3 +41,56 @@ export async function apiFetchFormData(path, options = {}) {
   const jsonResponse = await res.json()
   return jsonResponse
 }
+
+export async function apiFetchPdf(path) {
+  const token = localStorage.getItem('jwt')
+  const headers = {}
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`
+  }
+  const res = await fetch(`${import.meta.env.VITE_API_BASE}${path}`, { headers })
+  if (!res.ok) {
+    let message = `Erreur HTTP ${res.status}`
+    try {
+      const errJson = await res.json()
+      message = errJson.message || message
+    } catch {
+      // ignore non-json
+    }
+    throw new Error(message)
+  }
+  const blob = await res.blob()
+  const formCode = res.headers.get('X-Form-Code') || 'formulaire'
+  return { blob, formCode }
+}
+
+export function apiUploadWithProgress(path, formData, onProgress) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', `${import.meta.env.VITE_API_BASE}${path}`)
+    const token = localStorage.getItem('jwt')
+    if (token) {
+      xhr.setRequestHeader('Authorization', `Bearer ${token}`)
+    }
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && typeof onProgress === 'function') {
+        onProgress(Math.round((event.loaded / event.total) * 100))
+      }
+    }
+    xhr.onload = () => {
+      try {
+        const json = JSON.parse(xhr.responseText || '{}')
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve(json)
+        } else {
+          reject(new Error(json.message || `Erreur HTTP ${xhr.status}`))
+        }
+      } catch {
+        reject(new Error(`Erreur HTTP ${xhr.status}`))
+      }
+    }
+    xhr.onerror = () => reject(new Error('Erreur réseau lors du téléversement.'))
+    xhr.onabort = () => reject(new Error('Téléversement interrompu.'))
+    xhr.send(formData)
+  })
+}
