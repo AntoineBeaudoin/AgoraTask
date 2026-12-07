@@ -1,6 +1,6 @@
 {
   "name": "agora_frontend",
-  "version": "4.2.0",
+  "version": "4.4.4",
   "private": true,
   "description": "Frontend Vue 3 en Vite d'AgoraTask permettant de gérer l'affichage de l'api backend de AgoraTask",
   "license": "ISC",

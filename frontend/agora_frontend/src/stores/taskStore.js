@@ -1,3 +1,4 @@
+
 import { defineStore } from 'pinia'
 import { apiFetch, apiFetchFormData } from '@/utils/api'
 import { isNumber, stringVide } from '@/utils/checks'
@@ -73,6 +74,7 @@ function trouverSousTacheJournee(sub, tacheJournee) {
 function trouverPriorite(task, tacheJournee, catalogue) {
   return (
     tacheJournee?.occurrence?.priority ??
+    task.occurrence?.priority ??
     tacheJournee?.task?.priority ??
     catalogue?.priority ??
     null
@@ -87,7 +89,7 @@ function normaliserTacheEmploye(task, journee, catalogue) {
     ...task,
     workDayId: task.workDayId ?? journee?.id ?? null,
     tacheAFaireId: task.tacheAFaireId ?? task.workDayTaskId ?? tacheJournee?.id ?? null,
-    commentaire: tacheJournee ? (tacheJournee.comment ?? '') : (task.commentaire ?? ''),
+    commentaire: tacheJournee ? (tacheJournee.comment ?? '') : (task.comment ?? task.commentaire ?? ''),
     commentImages: imagesValides(tacheJournee?.commentImages ?? task.commentImages),
     priorite,
     sousTaches: (task.sousTaches ?? []).map((sub) => {
@@ -96,7 +98,7 @@ function normaliserTacheEmploye(task, journee, catalogue) {
       return {
         ...sub,
         workDaySubTaskId: sub.workDaySubTaskId ?? sousTacheJournee?.id ?? null,
-        commentaire: sousTacheJournee ? (sousTacheJournee.comment ?? '') : (sub.commentaire ?? ''),
+        commentaire: sousTacheJournee ? (sousTacheJournee.comment ?? '') : (sub.comment ?? sub.commentaire ?? ''),
         commentImages: imagesValides(sousTacheJournee?.commentImages ?? sub.commentImages),
       }
     }),
@@ -139,15 +141,16 @@ export const useTaskStore = defineStore('tasks', {
       }
     },
 
-    async loadEmployeeInterface() {
+    async loadEmployeeInterface(date = todayString()) {
       try {
         this.dailyComment = ''
         this.dailyCommentImages = []
         this.isDaySubmitted = false
         this.workDayId = null
         this.myTasksLoaded = false
+        this.myTasks = []
 
-        const response = await apiFetch('/task/mine')
+        const response = await apiFetch(`/task/mine?date=${encodeURIComponent(date)}`)
 
         if (!response || response.status !== 200) {
           throw new Error(`HTTP ${response ? response.status : 'erreur'}`)
@@ -160,8 +163,6 @@ export const useTaskStore = defineStore('tasks', {
 
         if (donnees.workDayId || taches.length > 0) {
           try {
-            const date = todayString()
-
             const responseJournee = await apiFetch(
               `/work_day/mine?date=${encodeURIComponent(date)}`,
               { method: 'GET' },
@@ -179,7 +180,7 @@ export const useTaskStore = defineStore('tasks', {
           }
         }
 
-        this.workDayId = donnees.workDayId ?? journee?.id ?? taches[0]?.workDayId ?? null
+        this.workDayId = donnees.workDayId ?? journee?.id ?? null
 
         this.isDaySubmitted = donnees.isDaySubmitted ?? journee?.isSubmitted ?? false
 
@@ -196,6 +197,7 @@ export const useTaskStore = defineStore('tasks', {
         })
 
         this.myTasksLoaded = true
+
       } catch (err) {
         console.log(`HTTP ${err}`)
       }
@@ -218,23 +220,27 @@ export const useTaskStore = defineStore('tasks', {
     async saveProgress() {
       if (this.isDaySubmitted) return false
 
-      const workDayId = this.workDayId ?? this.myTasks[0]?.workDayId
-
+      const workDayId = this.workDayId
       if (!workDayId) return false
 
       const tasks = this.myTasks.map((task) => ({
         id: task.tacheAFaireId,
         isCompleted: task.isCompleted === true,
+        comment: task.commentaire ?? '',
         subTasks: (task.sousTaches || []).map((sub) => ({
           id: sub.workDaySubTaskId,
           isCompleted: sub.isCompleted === true,
+          comment: sub.commentaire ?? '',
         })),
       }))
 
       try {
         const response = await apiFetch(`/work_day/${workDayId}`, {
           method: 'PATCH',
-          body: JSON.stringify({ tasks }),
+          body: JSON.stringify({
+            comment: this.dailyComment,
+            tasks,
+          }),
         })
 
         if (!response || response.status !== 200) {

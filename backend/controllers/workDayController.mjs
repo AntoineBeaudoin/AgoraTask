@@ -1,3 +1,4 @@
+
 import bd from "../models/bd.mjs";
 import multer from "multer";
 import { randomUUID } from "node:crypto";
@@ -6,6 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   Task,
+  task_priority,
   occurrence_de_tache,
   sous_tache,
   work_day,
@@ -21,16 +23,18 @@ function cleanComment(value) {
   return text === "" ? null : text;
 }
 
-/**
- * Retrouve la journée de travail associée à un employé.
- *
- * @export
- * @async
- * @param {*} req La requête envoyée par le frontend.
- * @param {*} res La réponse à retrouner au frontend.
- * @param {*} next Le prochain middleware à appeler, en cas d'erreur.
- * @returns {unknown} La journée de travail associée à l'employé, ou bien une erreur 404.
- */
+function isFutureWorkDay(date) {
+  const now = new Date();
+
+  const today = [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, "0"),
+    String(now.getDate()).padStart(2, "0"),
+  ].join("-");
+
+  return date > today;
+}
+
 export async function getMyDay(req, res, next) {
   try {
     const date = req.query.date;
@@ -43,8 +47,16 @@ export async function getMyDay(req, res, next) {
           model: work_day_task,
           as: "tasks",
           include: [
-            { model: Task, as: "task" },
-            { model: occurrence_de_tache, as: "occurrence" },
+            {
+              model: Task,
+              as: "task",
+              include: [{ model: task_priority, as: "priority" }],
+            },
+            {
+              model: occurrence_de_tache,
+              as: "occurrence",
+              include: [{ model: task_priority, as: "priority" }],
+            },
             {
               model: work_day_sub_task,
               as: "subTasks",
@@ -94,11 +106,6 @@ export async function getMyDay(req, res, next) {
   }
 }
 
-/**
- * Soumet la journée de travail du compte connecté.
- * Règles : une tâche ou une sous-tâche non terminée doit avoir un commentaire.
- * Le commentaire global de la journée est optionnel.
- */
 export async function submitDay(req, res, next) {
   try {
     const day = await work_day.findOne({
@@ -112,6 +119,13 @@ export async function submitDay(req, res, next) {
       return res.status(404).json({
         status: 404,
         message: "Journée introuvable.",
+      });
+    }
+
+    if (isFutureWorkDay(day.date)) {
+      return res.status(403).json({
+        status: 403,
+        message: "Impossible de soumettre une journée dans le futur.",
       });
     }
 
@@ -210,26 +224,25 @@ export async function submitDay(req, res, next) {
   }
 }
 
-/**
- * Sauvegarde le progrès de la journée de travail d'un employé.
- *
- * @export
- * @async
- * @param {*} req La requête envoyée par le frontend.
- * @param {*} res La réponse à retourner au frontend.
- * @param {*} next Le prochain middleware à appeler, en cas d'erreur.
- * @returns {unknown} Un message de succès si la journée a été sauvegardée, ou bien une erreur.
- */
 export async function saveDay(req, res, next) {
   try {
     const day = await work_day.findOne({
       where: { id: req.params.id, accountId: req.user.id },
     });
+
     if (!day) {
       return res
         .status(404)
         .json({ status: 404, message: "Journée introuvable." });
     }
+
+    if (isFutureWorkDay(day.date)) {
+      return res.status(403).json({
+        status: 403,
+        message: "Impossible de sauvegarder une journée dans le futur.",
+      });
+    }
+
     if (day.isSubmitted) {
       return res
         .status(409)
@@ -292,13 +305,18 @@ export async function saveDay(req, res, next) {
 }
 
 const IMAGE_ROOT = fileURLToPath(
-  new URL("../uploads/comments/", import.meta.url),
+  new URL(
+    process.env.NODE_ENV === "test"
+      ? "../uploads/comments/__tests__/"
+      : "../uploads/comments/",
+    import.meta.url,
+  ),
 );
 
 const IMAGE_NAME = /^[0-9a-f-]{36}\.(jpg|png|webp)$/;
 const MAX_IMAGES = 10;
 const MAX_FILES_PER_REQUEST = 5;
-const MAX_FILE_SIZE = MAX_FILES_PER_REQUEST * 1024 * 1024;
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
 const uploader = multer({
   storage: multer.memoryStorage(),
@@ -414,6 +432,10 @@ async function trouverCible(req, transaction, modification = false) {
     throw createHttpError("Journée déjà soumise.", 409);
   }
 
+  if (modification && isFutureWorkDay(jour.date)) {
+    throw createHttpError("Impossible de modifier une journée dans le futur.", 403);
+  }
+
   return { cible, type, id };
 }
 
@@ -469,7 +491,6 @@ export async function ajouterImagesCommentaire(req, res, next) {
       data: { commentImages: images },
     });
   } catch (error) {
-    // Nettoyage si la transaction échoue.
     await Promise.all(
       fichiersCrees.map((fichier) =>
         fs.rm(fichier, { force: true }).catch(() => {}),
