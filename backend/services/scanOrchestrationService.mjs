@@ -3,7 +3,7 @@ import { printed_form, form_scan, form_scan_page, form_scan_result, work_day, wo
 import { verifyQrSignature } from "./formPdfService.mjs";
 import { decodeQrFromImage, preprocessDocumentImage, extractNormalizedRegion } from "./opencvPreprocessingService.mjs";
 import { recognizePageCheckboxes, hasCommentInk } from "./checkboxRecognitionService.mjs";
-import { extractHandwrittenComment } from "./azureOcrService.mjs";
+import { extractHandwrittenComment, isAzureOcrConfigured } from "./azureOcrService.mjs";
 import { storeScanImage } from "./scanStorageService.mjs";
 
 function isPrivilegedRole(role) {
@@ -31,6 +31,7 @@ export async function processSingleScanPage({
   imageBuffer,
   user,
   ocrExtractor = extractHandwrittenComment,
+  ocrEnabled = isAzureOcrConfigured(),
 }) {
   await pageRecord.update({ status: "processing", errorMessage: null });
 
@@ -169,83 +170,85 @@ export async function processSingleScanPage({
       });
     }
 
-    // 2. Détection manuscrite Azure AI Document Intelligence
-    const checkboxByEntity = new Map(
-      checkboxMatches.map((cb) => [
-        `${cb.element.entityType}:${cb.element.entityId}`,
-        cb,
-      ]),
-    );
-    const commentElements = pageLayout.elements.filter(
-      (el) => el.elementType === "comment",
-    );
-    for (const el of commentElements) {
-      const commentBuffer = await extractNormalizedRegion(
-        preprocessed.alignedBuffer,
-        el,
-        0.06,
-        preprocessed.width,
-        preprocessed.height,
+    // 2. Détection manuscrite Azure AI Document Intelligence (uniquement si configuré)
+    if (ocrEnabled) {
+      const checkboxByEntity = new Map(
+        checkboxMatches.map((cb) => [
+          `${cb.element.entityType}:${cb.element.entityId}`,
+          cb,
+        ]),
       );
+      const commentElements = pageLayout.elements.filter(
+        (el) => el.elementType === "comment",
+      );
+      for (const el of commentElements) {
+        const commentBuffer = await extractNormalizedRegion(
+          preprocessed.alignedBuffer,
+          el,
+          0.06,
+          preprocessed.width,
+          preprocessed.height,
+        );
 
-      const boxHasInk = await hasCommentInk(commentBuffer);
-      const relatedCheckbox = checkboxByEntity.get(`${el.entityType}:${el.entityId}`);
-      const isParentChecked = relatedCheckbox?.recognizedChecked === true;
+        const boxHasInk = await hasCommentInk(commentBuffer);
+        const relatedCheckbox = checkboxByEntity.get(`${el.entityType}:${el.entityId}`);
+        const isParentChecked = relatedCheckbox?.recognizedChecked === true;
 
-      let ocr;
-      if (!boxHasInk) {
-        ocr = {
-          comment: null,
-          confidence: 1,
-          ocrStatus: "empty",
-          needsReview: false,
-          error: null,
-        };
-      } else {
-        ocr = await ocrExtractor(commentBuffer);
-        if (isParentChecked && !ocr.comment && ocr.ocrStatus === "failed") {
+        let ocr;
+        if (!boxHasInk) {
           ocr = {
             comment: null,
-            confidence: null,
+            confidence: 1,
             ocrStatus: "empty",
             needsReview: false,
             error: null,
           };
+        } else {
+          ocr = await ocrExtractor(commentBuffer);
+          if (isParentChecked && !ocr.comment && ocr.ocrStatus === "failed") {
+            ocr = {
+              comment: null,
+              confidence: null,
+              ocrStatus: "empty",
+              needsReview: false,
+              error: null,
+            };
+          }
         }
-      }
 
-      let croppedImageUrl = null;
-      if (ocr.needsReview) {
-        croppedImageUrl = await storeScanImage(
-          commentBuffer,
-          `scans/${scan.id}/comment-${el.entityType}-${el.entityId}.png`,
-          "image/png",
-        );
-      }
+        let croppedImageUrl = null;
+        if (ocr.needsReview) {
+          croppedImageUrl = await storeScanImage(
+            commentBuffer,
+            `scans/${scan.id}/comment-${el.entityType}-${el.entityId}.png`,
+            "image/png",
+          );
+        }
 
-      await form_scan_result.create({
-        formScanId: scan.id,
-        formScanPageId: pageRecord.id,
-        pageNumber: qrPayload.pageNumber,
-        entityType: el.entityType,
-        entityId: el.entityId,
-        taskId: el.taskId ?? null,
-        occurrenceId: el.occurrenceId ?? null,
-        subTaskId: el.subTaskId ?? null,
-        elementType: "comment",
-        label: el.label ?? null,
-        recognizedComment: ocr.comment,
-        ocrStatus: ocr.ocrStatus,
-        confidence: ocr.confidence,
-        needsReview: ocr.needsReview,
-        croppedImageUrl,
-        boundingBox: {
-          x: el.x,
-          y: el.y,
-          width: el.width,
-          height: el.height,
-        },
-      });
+        await form_scan_result.create({
+          formScanId: scan.id,
+          formScanPageId: pageRecord.id,
+          pageNumber: qrPayload.pageNumber,
+          entityType: el.entityType,
+          entityId: el.entityId,
+          taskId: el.taskId ?? null,
+          occurrenceId: el.occurrenceId ?? null,
+          subTaskId: el.subTaskId ?? null,
+          elementType: "comment",
+          label: el.label ?? null,
+          recognizedComment: ocr.comment,
+          ocrStatus: ocr.ocrStatus,
+          confidence: ocr.confidence,
+          needsReview: ocr.needsReview,
+          croppedImageUrl,
+          boundingBox: {
+            x: el.x,
+            y: el.y,
+            width: el.width,
+            height: el.height,
+          },
+        });
+      }
     }
 
     await pageRecord.update({

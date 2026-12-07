@@ -66,7 +66,7 @@
           </div>
           <p class="small text-muted mb-0">
             {{ scanStore.uploading ?
-              'Téléversement en cours...' : 'Analyse OpenCV et Azure Document Intelligence encours...' }}
+              'Téléversement en cours...' : 'Analyse du formulaire en cours...' }}
           </p>
         </div>
 

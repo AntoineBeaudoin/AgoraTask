@@ -5,12 +5,20 @@ const DEFAULT_POLL_INTERVAL_MS = 1000;
 const DEFAULT_MAX_RETRIES = 2;
 
 function getAzureConfig() {
-  const endpoint = (process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT || "").replace(/\/+$/, "");
-  const key = process.env.AZURE_DOCUMENT_INTELLIGENCE_KEY || "";
+  const endpoint = (process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT || "").trim().replace(/\/+$/, "");
+  const key = (process.env.AZURE_DOCUMENT_INTELLIGENCE_KEY || "").trim();
   const model = process.env.AZURE_DOCUMENT_INTELLIGENCE_MODEL || DEFAULT_MODEL;
   const apiVersion = process.env.AZURE_DOCUMENT_INTELLIGENCE_API_VERSION || DEFAULT_API_VERSION;
   const minConfidence = Number(process.env.SCAN_OCR_MIN_CONFIDENCE || 0.7);
   return { endpoint, key, model, apiVersion, minConfidence };
+}
+
+/**
+ * Indique si les variables d'environnement Azure Document Intelligence sont configurées.
+ */
+export function isAzureOcrConfigured() {
+  const { endpoint, key } = getAzureConfig();
+  return Boolean(endpoint && key);
 }
 
 function sleep(ms) {

@@ -23,6 +23,7 @@ import {
   confirmScanResults,
 } from "../services/scanOrchestrationService.mjs";
 import { storeScanImage } from "../services/scanStorageService.mjs";
+import { isAzureOcrConfigured } from "../services/azureOcrService.mjs";
 
 const ALLOWED_IMAGE_MIMES = new Set([
   "image/jpeg",
@@ -443,6 +444,7 @@ export async function getScanResults(req, res, next) {
         workDayId: scan.workDayId,
         expectedPageCount: scan.expectedPageCount,
         missingPages: scan.missingPages,
+        ocrEnabled: isAzureOcrConfigured(),
         pages,
         results,
       },
