@@ -34,7 +34,7 @@ const work_day = bd.define(
     },
     workWeekId: {
       type: DataTypes.INTEGER,
-      allowNull: false,
+      allowNull: true,
   },
   },
   { indexes: [{ unique: true, fields: ["accountId", "date"] }] },

@@ -146,22 +146,6 @@ Poste.hasMany(work_day, {
 });
 work_day.belongsTo(Poste, { foreignKey: "posteId", as: "posteDuJour" });
 
-// Template hebdomadaire (1 compte : 0 ou 1 configuration, cle primaire compteId).
-Compte.hasOne(JourneesActivite, {
-  foreignKey: "compteId",
-  as: "journeesActivite",
-  onDelete: "CASCADE",
-});
-JourneesActivite.belongsTo(Compte, { foreignKey: "compteId", as: "compte" });
-
-// Le poste du jour est indépendant du poste habituel du compte.
-Poste.hasMany(work_day, {
-  foreignKey: "posteId",
-  as: "workDays",
-  onDelete: "SET NULL",
-});
-work_day.belongsTo(Poste, { foreignKey: "posteId", as: "posteDuJour" });
-
 Compte.hasMany(work_week, {
   foreignKey: "accountId",
   as: "workWeeks",

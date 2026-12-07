@@ -106,10 +106,10 @@ describe("Tests des améliorations des tâches (PDF, liens externes et priorité
     );
   });
 
-  afterAll(async () => {
-    await cleanDatabase();
-    await bd.close();
-  });
+  // afterAll(async () => {
+  //   await cleanDatabase();
+  //   await bd.close();
+  // });
 
   describe("1. Documents PDF et Liens externes", () => {
     it("permet de téléverser un document PDF et de le récupérer avec la tâche", async () => {
