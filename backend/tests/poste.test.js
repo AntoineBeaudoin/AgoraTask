@@ -38,7 +38,6 @@ describe('Tests en lien avec les postes de travail', () => {
   });
 
   afterAll(async () => {
-    await bd.close();
   });
 
   it('définit archived à false par défaut', async () => {

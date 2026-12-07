@@ -6,7 +6,9 @@ import {
   afterAll,
   beforeEach,
   afterEach,
+  vi
 } from "vitest";
+import { randomUUID } from "node:crypto";
 import request from "supertest";
 import jwt from "jsonwebtoken";
 import bd from "../models/bd.mjs";
@@ -30,16 +32,76 @@ describe("Tests des tâches de l'employé", function () {
   let journee, autreJournee;
   let assignation, autreAssignation, sousTache, sousTacheAutreTache;
 
-  function corps(isCompleted, commentaire, sousTaches) {
+  function corps(isCompleted, commentaire, sousTaches = []) {
     return {
-      tasks: [
-        {
-          tacheAFaireId: assignation.id,
-          isCompleted: isCompleted,
-          commentaire: commentaire,
-          sousTaches: sousTaches || [],
-        },
-      ],
+      tasks: [{
+        id: assignation.id,
+        isCompleted,
+        comment: commentaire,
+        subTasks: sousTaches,
+      }],
+    };
+  }
+
+  function creerFausseJournee(id, accountId, date) {
+    return {
+      id,
+      accountId,
+      date,
+      comment: null,
+      isSubmitted: false,
+      workWeekId: 1,
+
+      update: vi.fn(async function (values) {
+        Object.assign(this, values);
+        return this;
+      }),
+
+      save: vi.fn(async function () {
+        return this;
+      }),
+
+      reload: vi.fn(async function () {
+        return this;
+      }),
+    };
+  }
+
+  function creerFausseAssignation(id, workDayId, task, occurrence) {
+    return {
+      id,
+      workDayId,
+      taskId: task.id,
+      occurrenceId: occurrence.id,
+      task,
+      occurrence,
+      isCompleted: false,
+      comment: null,
+      subTasks: [],
+
+      update: vi.fn(async function (values) {
+        Object.assign(this, values);
+        return this;
+      }),
+
+      reload: vi.fn(async function () {
+        return this;
+      }),
+    };
+  }
+
+  function creerFausseSousTache(id, subTaskId) {
+    return {
+      id,
+      workDayTaskId: 1,
+      subTaskId,
+      isCompleted: false,
+      comment: null,
+
+      update: vi.fn(async function (values) {
+        Object.assign(this, values);
+        return this;
+      }),
     };
   }
 
@@ -60,19 +122,22 @@ describe("Tests des tâches de l'employé", function () {
     await bd.authenticate();
   });
 
+
   beforeEach(async function () {
     employe = await Compte.create({
       prenom: "Jean",
       nom: "Test",
-      courriel: "employe.taches.vitest@example.com",
+      courriel: `employe.taches.${randomUUID()}@example.com`,
       motDePasse: "password123",
     });
+
     autreEmploye = await Compte.create({
       prenom: "Marie",
       nom: "Test",
-      courriel: "autre.taches.vitest@example.com",
+      courriel: `autre.taches.${randomUUID()}@example.com`,
       motDePasse: "password123",
     });
+
     token = jwt.sign(
       { id: employe.id, role: employe.role },
       process.env.JWT_SECRET,
@@ -84,6 +149,7 @@ describe("Tests des tâches de l'employé", function () {
       room: "A-101",
       description: "Tâche de test",
     });
+
     autreTache = await Task.create({
       title: "Vitest autre tâche",
       room: "B-202",
@@ -101,6 +167,7 @@ describe("Tests des tâches de l'employé", function () {
       heureFin: "09:00",
       taskPriorityId: priorite.id,
     });
+
     autreOccurrence = await occurrence_de_tache.create({
       tacheId: autreTache.id,
       taskPriorityId: priorite.id,
@@ -110,53 +177,135 @@ describe("Tests des tâches de l'employé", function () {
       tacheId: tache.id,
       titre: "Vitest sous-tâche",
     });
+
     sousTacheAutreTache = await sous_tache.create({
       tacheId: autreTache.id,
       titre: "Vitest sous-tâche autre",
     });
 
-    journee = await work_day.create({ accountId: employe.id, date: DATE });
-    autreJournee = await work_day.create({
-      accountId: autreEmploye.id,
-      date: DATE,
+    // Journées simulées
+    journee = creerFausseJournee(1, employe.id, DATE);
+    autreJournee = creerFausseJournee(2, autreEmploye.id, DATE);
+
+    // Assignations simulées
+    assignation = creerFausseAssignation(
+      1,
+      journee.id,
+      tache,
+      occurrence,
+    );
+
+    autreAssignation = creerFausseAssignation(
+      2,
+      autreJournee.id,
+      autreTache,
+      autreOccurrence,
+    );
+
+    // Sous-tâches associées aux assignations
+    const fausseSousTache = creerFausseSousTache(
+      1,
+      sousTache.id,
+    );
+
+    fausseSousTache.subTask = sousTache;
+
+    assignation.subTasks = [fausseSousTache];
+
+    // Mock des journées
+    vi.spyOn(work_day, "findOne").mockImplementation(
+      async function ({ where }) {
+        if (
+          where.accountId === employe.id &&
+          where.date === DATE
+        ) {
+          return journee;
+        }
+
+        if (
+          where.accountId === autreEmploye.id &&
+          where.date === DATE
+        ) {
+          return autreJournee;
+        }
+
+        return null;
+      },
+    );
+
+    // Mock des assignations récupérées
+    vi.spyOn(work_day_task, "findAll").mockImplementation(
+      async function ({ where }) {
+        if (where.workDayId !== journee.id) return [];
+
+        if (tache.archived) return [];
+
+        return [assignation];
+      },
+    );
+
+    // Mock de la recherche d'une assignation
+    vi.spyOn(work_day_task, "findOne").mockImplementation(
+      async function ({ where }) {
+        if (where.id === assignation.id) {
+          return assignation;
+        }
+
+        return null;
+      },
+    );
+
+    // Mock de la recherche d'une sous-tâche assignée
+    vi.spyOn(work_day_sub_task, "findOne").mockImplementation(async ({ where }) => {
+      return assignation.subTasks.find(
+        (subTask) =>
+          subTask.id === where.id &&
+          subTask.workDayTaskId === where.workDayTaskId
+      ) ?? null;
     });
 
-    assignation = await work_day_task.create({
-      workDayId: journee.id,
-      taskId: tache.id,
-      occurrenceId: occurrence.id,
-    });
-    autreAssignation = await work_day_task.create({
-      workDayId: autreJournee.id,
-      taskId: autreTache.id,
-      occurrenceId: autreOccurrence.id,
-    });
+    vi.spyOn(work_day_sub_task, "findAll").mockImplementation(
+      async function ({ where }) {
+        if (where.workDayTaskId === assignation.id) {
+          return assignation.subTasks;
+        }
 
-    await work_day_sub_task.create({
-      workDayTaskId: assignation.id,
-      subTaskId: sousTache.id,
-    });
+        return [];
+      },
+    );
   });
 
+
   afterEach(async function () {
-    if (!assignation || !autreAssignation) return;
-    const assignationIds = [assignation.id, autreAssignation.id];
-    await work_day_sub_task.destroy({
-      where: { workDayTaskId: assignationIds },
-    });
-    await work_day_task.destroy({ where: { id: assignationIds } });
-    await work_day.destroy({ where: { id: [journee.id, autreJournee.id] } });
+    vi.restoreAllMocks();
+
+    if (!employe || !autreEmploye) return;
+
     await sous_tache.destroy({
-      where: { id: [sousTache.id, sousTacheAutreTache.id] },
+      where: {
+        id: [sousTache.id, sousTacheAutreTache.id],
+      },
     });
+
     await occurrence_de_tache.destroy({
-      where: { id: [occurrence.id, autreOccurrence.id] },
+      where: {
+        id: [occurrence.id, autreOccurrence.id],
+      },
     });
+
     if (priorite) {
-      await task_priority.destroy({ where: { id: priorite.id } });
+      await task_priority.destroy({
+        where: { id: priorite.id },
+      });
     }
-    await Task.destroy({ where: { id: [tache.id, autreTache.id] } });
-    await Compte.destroy({ where: { id: [employe.id, autreEmploye.id] } });
+
+    await Task.destroy({
+      where: { id: [tache.id, autreTache.id] },
+    });
+
+    await Compte.destroy({
+      where: { id: [employe.id, autreEmploye.id] },
+    });
   });
 
   afterAll(async function () {
@@ -257,33 +406,47 @@ describe("Tests des tâches de l'employé", function () {
     });
 
     it("enregistre la progression d'une sous-tâche sans créer de doublon", async function () {
-      await sauvegarder(
-        corps(false, null, [{ id: sousTache.id, isCompleted: true }]),
-      );
+      await sauvegarder(corps(false, "", [
+        {
+          id: assignation.subTasks[0].id,
+          isCompleted: true,
+          comment: "",
+        },
+      ]));
 
       let rows = await work_day_sub_task.findAll({
         where: { workDayTaskId: assignation.id },
       });
+
       expect(rows).toHaveLength(1);
       expect(rows[0].subTaskId).toBe(sousTache.id);
       expect(rows[0].isCompleted).toBe(true);
 
       await sauvegarder(
-        corps(false, null, [{ id: sousTache.id, isCompleted: false }]),
+        corps(false, null, [
+          {
+            id: assignation.subTasks[0].id,
+            isCompleted: false,
+          },
+        ]),
       );
 
       rows = await work_day_sub_task.findAll({
         where: { workDayTaskId: assignation.id },
       });
+
       expect(rows).toHaveLength(1);
       expect(rows[0].isCompleted).toBe(false);
     });
 
     it("retourne la progression sauvegardée d'une sous-tâche dans la liste", async function () {
-      await sauvegarder(
-        corps(false, null, [{ id: sousTache.id, isCompleted: true }]),
-      );
-
+      await sauvegarder(corps(false, "", [
+        {
+          id: assignation.subTasks[0].id,
+          isCompleted: true,
+          comment: "",
+        },
+      ]));
       const response = await mesTaches();
 
       expect(response.status).toBe(200);

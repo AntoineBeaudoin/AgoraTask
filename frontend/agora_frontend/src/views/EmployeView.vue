@@ -1,6 +1,35 @@
 <template>
-  <section class="container py-5">
-    <h1 class="mb-4 text-center">Tâches pour {{ authStore.getEmail() }} le {{ todayString() }}</h1>
+  <section class="container py-5 employee-view">
+
+    <div class="employee-calendar mb-4">
+      <div class="calendar-controls d-flex align-items-center justify-content-center gap-3">
+
+        <button type="button" class="btn btn-outline-success calendar-nav" aria-label="Jour précédent"
+          :disabled="selectedDate <= today" @click="changeDate(-1)">
+          <i class="bi bi-chevron-left"></i>
+        </button>
+
+        <div class="text-center">
+          <label for="selectedDate" class="form-label small fw-bold mb-1">
+            Calendrier
+          </label>
+
+          <input id="selectedDate" type="date" class="form-control text-center" :min="today" :value="selectedDate"
+            :max="maxSelectableDate" @change="selectDate($event.target.value)" />
+        </div>
+
+        <button type="button" class="btn btn-outline-success calendar-nav" aria-label="Jour suivant"
+          :disabled="selectedDate >= maxSelectableDate" @click="changeDate(1)">
+          <i class="bi bi-chevron-right"></i>
+        </button>
+
+      </div>
+
+      <h1 class="mt-4 mb-0 text-center">
+        Tâches pour {{ authStore.getFullName() }} le {{ formattedSelectedDate }}
+      </h1>
+    </div>
+
     <TaskDescriptionModal />
     <button class="btn btn-success mb-3" @click="printPage()"
       v-if="taskStore.myTasksLoaded && taskStore.myTasks.length > 0">
@@ -15,21 +44,22 @@
       v-if="taskStore.myTasksLoaded && taskStore.myTasks.length > 0 && !taskStore.isDaySubmitted">
       <i class="bi bi-camera" aria-hidden="true"></i> Numériser un formulaire
     </RouterLink>
-    
+
     <link rel="stylesheet" href="">
 
     <p v-if="taskStore.myTasksLoaded && taskStore.myTasks.length === 0" class="text-center text-muted">
       Aucune tâche ne vous est assignée.
     </p>
 
-    <form v-else class="mx-auto" @submit.prevent="submit" @reset.prevent="taskStore.loadEmployeeInterface()">
+    <form v-else class="mx-auto" @submit.prevent="submit" @reset.prevent="loadSelectedDay(selectedDate)">
       <div v-for="task in taskStore.myTasks" :key="task.tacheAFaireId" class="card mb-3">
 
         <div class="card-body">
           <div class="d-flex justify-content-between align-items-center">
             <div class="form-check d-flex align-items-center gap-2">
               <input class="form-check-input" type="checkbox" :id="'task-' + task.tacheAFaireId"
-                v-model="task.isCompleted" @change="toggleTaskCompletion(task)" />
+                v-model="task.isCompleted" :disabled="isFutureDate || taskStore.isDaySubmitted"
+                @change="toggleTaskCompletion(task)" />
 
               <label class="form-check-label" :for="'task-' + task.tacheAFaireId">
                 {{ task.title }}
@@ -66,7 +96,8 @@
 
               <textarea class="form-control form-control-sm" rows="2" maxlength="1000"
                 placeholder="Commentaire sur cette tâche" :id="'comment-' + task.tacheAFaireId"
-                v-model="task.commentaire"></textarea>
+                v-model="task.commentaire" :readonly="isFutureDate || taskStore.isDaySubmitted"
+                @change="save"></textarea>
             </div>
           </div>
 
@@ -74,14 +105,15 @@
             <div class="d-flex align-items-center gap-2">
               <div class="form-check mb-0">
                 <input class="form-check-input" type="checkbox" :id="'sub-' + subKey(task, sub)"
-                  v-model="sub.isCompleted" @change="save" />
+                  v-model="sub.isCompleted" :disabled="isFutureDate || taskStore.isDaySubmitted"
+                  @change="toggleSubTaskCompletion(task)" />
                 <label class="form-check-label" :for="'sub-' + subKey(task, sub)">
                   {{ sub.titre }}
                 </label>
               </div>
 
               <button type="button" class="btn btn-outline-success btn-sm" :aria-expanded="isSubCommentOpen(task, sub)"
-                @click="toggleSubComment(task, sub)">
+                :disabled="isFutureDate || taskStore.isDaySubmitted" @click="toggleSubComment(task, sub)">
                 {{ isSubCommentOpen(task, sub) ? 'Masquer' : 'Commenter' }}
               </button>
             </div>
@@ -93,7 +125,8 @@
 
               <textarea class="form-control form-control-sm" rows="2" maxlength="1000"
                 placeholder="Commentaire sur cette sous-tâche" :id="'sub-comment-' + subKey(task, sub)"
-                v-model="sub.commentaire"></textarea>
+                v-model="sub.commentaire" :readonly="isFutureDate || taskStore.isDaySubmitted"
+                @change="save"></textarea>
             </div>
           </div>
         </div>
@@ -108,11 +141,13 @@
       <div class="card-footer">
         <label for="dailyComment" class="form-label">Commentaire de la journée</label>
         <textarea class="form-control" rows="2" maxlength="1000" id="dailyComment" name="dailyComment"
-          v-model="taskStore.dailyComment"></textarea>
+          v-model="taskStore.dailyComment" :readonly="isFutureDate || taskStore.isDaySubmitted"
+          @change="save"></textarea>
       </div>
 
       <div v-if="!taskStore.isDaySubmitted" class="d-flex justify-content-center gap-2 mt-4">
-        <button type="submit" class="btn btn-success" id="btn-soumettre" :disabled="saving || !validation.valid">
+        <button type="submit" v-if="!taskStore.isDaySubmitted && !isFutureDate" class="btn btn-success"
+          id="btn-soumettre" :disabled="saving || !validation.valid">
           Soumettre
         </button>
       </div>
@@ -121,13 +156,17 @@
         Journée soumise avec succès !
       </p>
 
-      <p v-else-if="message" id="msg-erreur" class="text-center">
+      <p v-else-if="message && !isFutureDate" id="msg-erreur" class="text-center">
         {{ message }}
       </p>
 
-      <p v-if="!taskStore.isDaySubmitted && !validation.valid && validation.message"
+      <p v-if="!taskStore.isDaySubmitted && !isFutureDate && !validation.valid && validation.message"
         class="text-center text-muted small mt-2" id="msg-validation">
         {{ validation.message }}
+      </p>
+
+      <p v-if="isFutureDate" class="text-center text-muted small mt-2" id="msg-future-date">
+        La journée est dans le futur et ne peut donc pas être modifiée pour le moment.
       </p>
     </form>
   </section>
@@ -139,7 +178,7 @@ import { useTaskStore } from '@/stores/taskStore.js'
 import { useAuthStore } from '@/stores/auth'
 import { useModalStore } from '@/stores/modalStore.js'
 import { useScanStore } from '@/stores/scanStore.js'
-import { todayString } from '@/utils/dateHelpers'
+import { todayString, addDays } from '@/utils/dateHelpers'
 import TaskDescriptionModal from '@/components/tasks/TaskDescriptionModal.vue'
 import TaskPdfPreview from '@/components/tasks/TaskPdfPreview.vue'
 import TaskExternalLinks from '@/components/tasks/TaskExternalLinks.vue'
@@ -154,6 +193,54 @@ const openTaskComments = reactive(new Set())
 const saving = ref(false)
 const message = ref('')
 const printing = ref(false)
+
+const today = todayString()
+const selectedDate = ref(today)
+
+const isFutureDate = computed(() => selectedDate.value > today)
+
+function getSundayOfCurrentWeek(dateString) {
+  const [year, month, day] = dateString.split('-').map(Number)
+  const date = new Date(year, month - 1, day)
+
+  const daysUntilSunday = (7 - date.getDay()) % 7
+
+  return addDays(dateString, daysUntilSunday)
+}
+
+const maxSelectableDate = getSundayOfCurrentWeek(today)
+
+const formattedSelectedDate = computed(() => {
+  const [year, month, day] = selectedDate.value.split('-')
+  const date = new Date(Number(year), Number(month) - 1, Number(day))
+
+  const formatted = new Intl.DateTimeFormat('fr-CA', {
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  }).format(date)
+
+  return formatted.charAt(0).toUpperCase() + formatted.slice(1)
+})
+
+function changeDate(amount) {
+  const newDate = addDays(selectedDate.value, amount)
+
+  if (newDate < today || newDate > maxSelectableDate) return
+
+  selectedDate.value = newDate
+}
+
+function selectDate(date) {
+  if (!date || date < today || date > maxSelectableDate) return
+
+  selectedDate.value = date
+}
+
+async function loadSelectedDay(date) {
+  await taskStore.loadEmployeeInterface(date)
+}
 
 const validation = computed(() =>
   taskStore.myTasks.length > 0
@@ -196,11 +283,20 @@ function isTaskCommentOpen(task) {
 async function toggleTaskCompletion(task) {
   if (taskStore.isDaySubmitted) return
 
-  if (task.isCompleted) {
-    for (const sub of task.sousTaches ?? []) {
-      sub.isCompleted = true
-    }
+  for (const sub of task.sousTaches ?? []) {
+    sub.isCompleted = task.isCompleted
   }
+
+  await save()
+}
+
+async function toggleSubTaskCompletion(task) {
+  if (taskStore.isDaySubmitted) return
+
+  const subs = task.sousTaches ?? []
+
+  task.isCompleted =
+    subs.length > 0 && subs.every(sub => sub.isCompleted)
 
   await save()
 }
@@ -232,16 +328,67 @@ function toggleSubComment(task, sub) {
   }
 }
 
+watch(selectedDate, async (newDate, oldDate) => {
+  if (newDate === oldDate) return
+
+  message.value = ''
+
+  detailledTasks.clear()
+  openSubComments.clear()
+  openTaskComments.clear()
+
+  if (!taskStore.isDaySubmitted && taskStore.workDayId) {
+    await taskStore.saveProgress()
+  }
+
+  await loadSelectedDay(newDate)
+})
+
 watch(
   () => taskStore.myTasks,
   (tasks) => {
     for (const task of tasks ?? []) {
+      if (task.commentaire) {
+        openTaskComments.add(task.tacheAFaireId)
+      }
+
       for (const sub of task.sousTaches ?? []) {
-        if (sub.commentaire) openSubComments.add(subKey(task, sub))
+        if (sub.commentaire) {
+          openSubComments.add(subKey(task, sub))
+        }
       }
     }
   },
   { immediate: true },
+)
+
+watch(
+  () => taskStore.myTasks.map(task => ({
+    id: task.tacheAFaireId,
+    completed: task.isCompleted,
+    subs: (task.sousTaches ?? []).map(sub => sub.isCompleted)
+  })),
+  () => {
+    for (const task of taskStore.myTasks) {
+      const subs = task.sousTaches ?? []
+      const completedCount = subs.filter(sub => sub.isCompleted).length
+
+      const checkbox = document.getElementById(
+        'task-' + task.tacheAFaireId
+      )
+
+      if (checkbox) {
+        checkbox.indeterminate =
+          completedCount > 0 &&
+          completedCount < subs.length
+      }
+    }
+  },
+  {
+    deep: true,
+    immediate: true,
+    flush: 'post'
+  }
 )
 
 async function openTaskDetails(task) {
@@ -304,7 +451,7 @@ function handleKeydown(event) {
 
 onMounted(async () => {
   await taskStore.loadTasks()
-  await taskStore.loadEmployeeInterface()
+  await loadSelectedDay(selectedDate.value)
 
   window.addEventListener('keydown', handleKeydown)
   window.addEventListener('afterprint', afterPrint)
@@ -317,54 +464,12 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-h1 {
-  font-size: 1.7rem;
-}
-
-.form-check-input {
-  width: 1.25em;
-  height: 1.25em;
-  margin-top: 0;
-  border: 2px solid #198754;
-  cursor: pointer;
-  transition: background-color 0.15s, border-color 0.15s;
-}
-
-.form-check-input:checked {
-  background-color: #198754;
-  border-color: #198754;
-}
-
-.form-check-input:focus {
-  border-color: #198754;
-  box-shadow: 0 0 0 0.2rem rgba(25, 135, 84, 0.2);
-}
-
-.form-check-label {
-  cursor: pointer;
-}
-
-.btn-success {
-  background-color: #198754;
-  border-color: #198754;
-}
-
-.btn-success:hover {
-  background-color: #157347;
-  border-color: #146c43;
-}
-
-.btn-outline-success:hover {
-  background-color: #198754;
-  border-color: #198754;
-}
-
-.btn {
-  transition: background-color 0.2s, border-color 0.2s, box-shadow 0.2s;
-}
-
 @media print {
   .btn {
+    display: none !important;
+  }
+
+  .calendar-controls {
     display: none !important;
   }
 
