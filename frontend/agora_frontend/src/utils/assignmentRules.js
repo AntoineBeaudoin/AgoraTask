@@ -49,3 +49,14 @@ export function verifierChevauchement(journees, accountId, taskId, horaire, idEx
 export function afficherErreur(error) {
   return error?.message || 'Une erreur inattendue est survenue.'
 }
+
+export function horairesDistincts(occurrences = []) {
+  const vus = new Set()
+  return occurrences.filter((horaire) => {
+    const priorite = horaire.taskPriorityId ?? horaire.priority?.id ?? ''
+    const cle = [heure(horaire.heureDebut), heure(horaire.heureFin), priorite].join('|')
+    if (vus.has(cle)) return false
+    vus.add(cle)
+    return true
+  })
+}

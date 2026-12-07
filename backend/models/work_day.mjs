@@ -17,6 +17,12 @@ const work_day = bd.define(
       type: DataTypes.DATEONLY,
       allowNull: false,
     },
+    // Poste effectivement exercé ce jour-là (peut différer du poste habituel).
+    posteId: { type: DataTypes.INTEGER, allowNull: true },
+    // Une modification du personnel ou du poste nécessite une régénération du jour.
+    needsRegeneration: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+    // Présence exceptionnelle hors des jours habituels.
+    isExceptional: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
     comment: {
       type: DataTypes.TEXT,
       allowNull: true,

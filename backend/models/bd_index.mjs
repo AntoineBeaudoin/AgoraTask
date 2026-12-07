@@ -13,6 +13,8 @@ import { work_day } from "./work_day.mjs";
 import { work_day_task } from "./work_day_task.mjs";
 import { work_day_sub_task } from "./work_day_sub_task.mjs";
 import { work_week } from "./work_week.mjs";
+import { JourneesActivite } from "./journees_activite.mjs";
+import { planning_semaine } from "./planning_semaine.mjs";
 import { printed_form } from "./printed_form.mjs";
 import { form_scan } from "./form_scan.mjs";
 import { form_scan_page } from "./form_scan_page.mjs";
@@ -127,6 +129,38 @@ work_day.belongsTo(Compte, {
   foreignKey: "accountId",
   as: "account",
 });
+
+// Template hebdomadaire (1 compte : 0 ou 1 configuration, cle primaire compteId).
+Compte.hasOne(JourneesActivite, {
+  foreignKey: "compteId",
+  as: "journeesActivite",
+  onDelete: "CASCADE",
+});
+JourneesActivite.belongsTo(Compte, { foreignKey: "compteId", as: "compte" });
+
+// Le poste du jour est indépendant du poste habituel du compte.
+Poste.hasMany(work_day, {
+  foreignKey: "posteId",
+  as: "workDays",
+  onDelete: "SET NULL",
+});
+work_day.belongsTo(Poste, { foreignKey: "posteId", as: "posteDuJour" });
+
+// Template hebdomadaire (1 compte : 0 ou 1 configuration, cle primaire compteId).
+Compte.hasOne(JourneesActivite, {
+  foreignKey: "compteId",
+  as: "journeesActivite",
+  onDelete: "CASCADE",
+});
+JourneesActivite.belongsTo(Compte, { foreignKey: "compteId", as: "compte" });
+
+// Le poste du jour est indépendant du poste habituel du compte.
+Poste.hasMany(work_day, {
+  foreignKey: "posteId",
+  as: "workDays",
+  onDelete: "SET NULL",
+});
+work_day.belongsTo(Poste, { foreignKey: "posteId", as: "posteDuJour" });
 
 Compte.hasMany(work_week, {
   foreignKey: "accountId",
@@ -323,6 +357,8 @@ export {
   work_day_task,
   work_day_sub_task,
   work_week,
+  JourneesActivite,
+  planning_semaine,
   printed_form,
   form_scan,
   form_scan_page,
