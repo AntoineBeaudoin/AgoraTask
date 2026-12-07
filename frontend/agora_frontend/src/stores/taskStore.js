@@ -71,22 +71,12 @@ function trouverSousTacheJournee(sub, tacheJournee) {
 }
 
 function trouverPriorite(task, tacheJournee, catalogue) {
-  const valeurs = [
-    task.priorite,
-    task.priority,
-    task.taskPriority,
-    task.occurrence?.priority,
-    task.occurrence?.priorite,
-    tacheJournee?.occurrence?.priority,
-    tacheJournee?.occurrence?.priorite,
-    tacheJournee?.task?.priority,
-    tacheJournee?.task?.taskPriority,
-    catalogue?.priority,
-    catalogue?.taskPriority,
-    catalogue?.priorite,
-  ]
-
-  return valeurs.find((valeur) => valeur !== undefined && valeur !== null && valeur !== '') ?? null
+  return (
+    tacheJournee?.occurrence?.priority ??
+    tacheJournee?.task?.priority ??
+    catalogue?.priority ??
+    null
+  )
 }
 
 function normaliserTacheEmploye(task, journee, catalogue) {
