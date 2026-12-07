@@ -1,0 +1,9 @@
+/* Bande visible uniquement pour le personnel de terrain */
+.activity-table-row td { padding: 0 18px 17px; border-top: 0; }
+.activity-strip { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 17px; padding: 13px 18px; background: #dcf5e6; border: 1px solid #b2dfc6; border-radius: 0 0 10px 10px; color: #175d3d; }
+.activity-strip strong { margin-right: 12px; white-space: nowrap; font-size: .85rem; }
+.activity-day { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; font-size: .85rem; font-weight: 650; }
+.activity-day input { accent-color: #13834e; width: 16px; height: 16px; cursor: pointer; }
+.activity-day input:disabled { cursor: wait; }
+.employees-table tbody tr:not(.activity-table-row) > td { padding-top: 18px; padding-bottom: 18px; }
+@media (max-width: 760px) { .activity-strip { gap: 9px 14px; }.activity-strip strong { flex-basis: 100%; } }

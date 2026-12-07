@@ -17,6 +17,9 @@ function contexte() {
     create: vi.fn(),
     destroy: vi.fn(),
     bulkCreate: vi.fn(),
+    count: vi.fn().mockResolvedValue(0),
+    update: vi.fn().mockResolvedValue([0]),
+    upsert: vi.fn(),
   });
   const models = {
     Compte: modele(),
@@ -28,7 +31,14 @@ function contexte() {
     work_day: modele(),
     work_day_task: modele(),
     work_day_sub_task: modele(),
+    JourneesActivite: modele(),
+    planning_semaine: modele(),
   };
+  models.work_day.findOne.mockResolvedValue({ id: 100, date: "2026-11-18" });
+  models.work_day.findByPk.mockResolvedValue({ id: 100, date: "2026-11-18" });
+  const marqueur = { generatedAt: new Date(), update: vi.fn().mockResolvedValue(undefined) };
+  models.planning_semaine.findOrCreate.mockResolvedValue([marqueur, false]);
+  models.planning_semaine.findByPk.mockResolvedValue(marqueur);
   models.work_day_task.create.mockResolvedValue({ id: 200 });
   const transaction = { id: "tx", LOCK: { UPDATE: "UPDATE" } };
   const bd = { transaction: vi.fn((callback) => callback(transaction)) };
@@ -153,76 +163,22 @@ describe("Assignation : fonctions métier isolées de PostgreSQL", () => {
     ]);
   });
 
-  test("ne recherche que les employés de terrain pour l’automatique", async () => {
+  test("la régénération quotidienne ne recrée pas d'employés du template", async () => {
     const { service, models } = contexte();
     await service.assignerAutomatiquement("2026-11-18");
-    expect(models.Compte.findAll.mock.calls[0][0].where.role).toBe(
-      "personnel_de_terrain",
+    expect(models.Compte.findAll).not.toHaveBeenCalled();
+    expect(models.work_day.findAll).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { date: "2026-11-18" } }),
     );
   });
 
-  test("l’automatique choisit l’horaire du jour quand il existe", async () => {
+  test("la régénération remet l'indicateur de modification à faux", async () => {
     const { service, models } = contexte();
-    models.Compte.findAll.mockResolvedValue(employesDuPoste());
     await service.assignerAutomatiquement("2026-11-18");
-    expect(models.work_day_task.create).toHaveBeenCalledWith(
-      expect.objectContaining({ occurrenceId: 21, isAutomatic: true }),
-      expect.any(Object),
+    expect(models.work_day.update).toHaveBeenCalledWith(
+      { needsRegeneration: false },
+      expect.objectContaining({ where: { date: "2026-11-18" } }),
     );
-  });
-
-  test("l’automatique utilise un horaire même sans correspondance du jour", async () => {
-    const { service, models } = contexte();
-    models.Compte.findAll.mockResolvedValue(employesDuPoste([libre]));
-    await service.assignerAutomatiquement("2026-11-18");
-    expect(models.work_day_task.create).toHaveBeenCalledWith(
-      expect.objectContaining({ occurrenceId: 22 }),
-      expect.any(Object),
-    );
-  });
-
-  test("l’automatique essaie le prochain horaire si le premier chevauche une tâche manuelle", async () => {
-    const { service, models } = contexte();
-    models.Compte.findAll.mockResolvedValue(employesDuPoste());
-    models.work_day_task.findAll.mockResolvedValue([conflit(mercredi)]);
-    await service.assignerAutomatiquement("2026-11-18");
-    expect(models.work_day_task.create).toHaveBeenCalledWith(
-      expect.objectContaining({ occurrenceId: 20, isAutomatic: true }),
-      expect.any(Object),
-    );
-  });
-
-  test("l’automatique recrée les sous-tâches avec la nouvelle ligne", async () => {
-    const { service, models } = contexte();
-    models.Compte.findAll.mockResolvedValue(employesDuPoste());
-    await service.assignerAutomatiquement("2026-11-18");
-    expect(models.work_day_sub_task.bulkCreate).toHaveBeenCalledWith(
-      [
-        { workDayTaskId: 200, subTaskId: 31, isCompleted: false },
-        { workDayTaskId: 200, subTaskId: 32, isCompleted: false },
-      ],
-      expect.any(Object),
-    );
-  });
-
-  test("la régénération ne supprime que les assignations automatiques", async () => {
-    const { service, models } = contexte();
-    models.work_day.findAll.mockResolvedValue([{ id: 100 }]);
-    models.work_day_task.findAll.mockResolvedValue([{ id: 200 }]);
-    await service.assignerAutomatiquement("2026-11-18");
-    expect(
-      models.work_day_task.findAll.mock.calls[0][0].where.isAutomatic,
-    ).toBe(true);
-  });
-
-  test("la régénération supprime les sous-tâches avant les assignations", async () => {
-    const { service, models } = contexte();
-    models.work_day.findAll.mockResolvedValue([{ id: 100 }]);
-    models.work_day_task.findAll.mockResolvedValue([{ id: 200 }]);
-    await service.assignerAutomatiquement("2026-11-18");
-    expect(
-      models.work_day_sub_task.destroy.mock.invocationCallOrder[0],
-    ).toBeLessThan(models.work_day_task.destroy.mock.invocationCallOrder[0]);
   });
 
   test("le backend refuse une assignation manuelle à un administrateur", async () => {
@@ -325,7 +281,7 @@ describe("Assignation : fonctions métier isolées de PostgreSQL", () => {
       workDayId: 100,
       update: vi.fn(),
     });
-    models.work_day.findByPk.mockResolvedValue({ id: 100 });
+    models.work_day.findByPk.mockResolvedValue({ id: 100, date: "2026-11-18" });
     models.occurrence_de_tache.findOne.mockResolvedValue(lundi);
     models.work_day_task.findAll.mockResolvedValue([conflit(lundi, 70)]);
     await expect(service.changerOccurrence(30, 20)).rejects.toMatchObject({
@@ -365,7 +321,7 @@ describe("Assignation : fonctions métier isolées de PostgreSQL", () => {
 
   test("la suppression efface les sous-tâches puis une seule ligne work_day_task", async () => {
     const { service, models } = contexte();
-    models.work_day_task.findByPk.mockResolvedValue({ id: 55 });
+    models.work_day_task.findByPk.mockResolvedValue({ id: 55, workDayId: 100 });
     await service.supprimerAssignation(55);
     expect(models.work_day_sub_task.destroy).toHaveBeenCalledWith({
       where: { workDayTaskId: 55 },
