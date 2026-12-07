@@ -1,4 +1,3 @@
-// Relation between Task and TaskImage
 import bd from "./bd.mjs";
 import { Task } from "./task.mjs";
 import TaskPoste from "./task_poste.mjs";
@@ -77,7 +76,6 @@ sous_tache.belongsTo(Task, {
   foreignKey: "tacheId",
   as: "task",
 });
-// Relation between poste and compte
 
 Poste.hasMany(Compte, {
   foreignKey: "posteId",
@@ -89,7 +87,6 @@ Compte.belongsTo(Poste, {
   as: "poste",
 });
 
-// Relation between poste and tache
 Poste.belongsToMany(Task, {
   through: TaskPoste,
   foreignKey: "posteId",
@@ -117,7 +114,6 @@ occurrence_de_tache.belongsTo(task_priority, {
   onUpdate: "CASCADE",
 });
 
-//Relation between compte and workday
 Compte.hasMany(work_day, {
   foreignKey: "accountId",
   as: "workDays",
@@ -128,7 +124,6 @@ work_day.belongsTo(Compte, {
   as: "account",
 });
 
-// Relation between compte and workweek
 Compte.hasMany(work_week, {
   foreignKey: "accountId",
   as: "workWeeks",
@@ -140,7 +135,6 @@ work_week.belongsTo(Compte, {
   as: "account",
 });
 
-// Relation between workweek and workday
 work_week.hasMany(work_day, {
   foreignKey: "workWeekId",
   as: "workDays",
@@ -152,8 +146,6 @@ work_day.belongsTo(work_week, {
   as: "workWeek",
 });
 
-
-//Relation between workday and task/subtask
 work_day.hasMany(work_day_task, {
   foreignKey: "workDayId",
   as: "tasks",
