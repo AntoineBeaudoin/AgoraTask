@@ -4,7 +4,7 @@ import QRCode from "qrcode";
 import { TEMPLATE_VERSION, generateFormCode, signQrPayload, verifyQrSignature, buildFormLayoutPlan, generatePrintableFormPdf } from "../services/formPdfService.mjs";
 import { decodeQrFromImage, preprocessDocumentImage, STANDARD_WIDTH, STANDARD_HEIGHT } from "../services/opencvPreprocessingService.mjs";
 import { analyzeCheckboxRegion, hasCommentInk } from "../services/checkboxRecognitionService.mjs";
-import { extractHandwrittenComment } from "../services/azureOcrService.mjs";
+import { extractHandwrittenComment, isAzureOcrConfigured } from "../services/azureOcrService.mjs";
 
 async function createCheckboxFixture({ mode }) {
   const size = 64;
@@ -352,5 +352,34 @@ describe("Azure AI Document Intelligence Adapter (prebuilt-read)", () => {
     expect(calls).toBe(3);
     expect(res.ocrStatus).toBe("empty");
     expect(res.comment).toBeNull();
+  });
+
+  it("reports isAzureOcrConfigured as false when endpoint or key is missing or blank", () => {
+    const prevEndpoint = process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT;
+    const prevKey = process.env.AZURE_DOCUMENT_INTELLIGENCE_KEY;
+
+    try {
+      delete process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT;
+      delete process.env.AZURE_DOCUMENT_INTELLIGENCE_KEY;
+      expect(isAzureOcrConfigured()).toBe(false);
+
+      process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT = "https://example.cognitiveservices.azure.com";
+      process.env.AZURE_DOCUMENT_INTELLIGENCE_KEY = "   ";
+      expect(isAzureOcrConfigured()).toBe(false);
+
+      process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT = "";
+      process.env.AZURE_DOCUMENT_INTELLIGENCE_KEY = "test-key";
+      expect(isAzureOcrConfigured()).toBe(false);
+
+      process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT = "https://example.cognitiveservices.azure.com";
+      process.env.AZURE_DOCUMENT_INTELLIGENCE_KEY = "test-key";
+      expect(isAzureOcrConfigured()).toBe(true);
+    } finally {
+      if (prevEndpoint === undefined) delete process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT;
+      else process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT = prevEndpoint;
+
+      if (prevKey === undefined) delete process.env.AZURE_DOCUMENT_INTELLIGENCE_KEY;
+      else process.env.AZURE_DOCUMENT_INTELLIGENCE_KEY = prevKey;
+    }
   });
 });
