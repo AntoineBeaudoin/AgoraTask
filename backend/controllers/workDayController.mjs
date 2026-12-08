@@ -1,9 +1,8 @@
 import bd from "../models/bd.mjs";
 import multer from "multer";
 import { randomUUID } from "node:crypto";
-import * as fs from "node:fs/promises";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { put, get, del } from "@vercel/blob";
+import { Readable } from "node:stream";
 import {
   Task,
   occurrence_de_tache,
@@ -12,13 +11,17 @@ import {
   work_day_task,
   work_day_sub_task,
 } from "../models/bd_index.mjs";
-import { validerDate } from "../utils/dateHelpers.mjs";
+import { validerDate, todayString } from "../utils/dateHelpers.mjs";
 import { createHttpError } from "../utils/taskHelpers.mjs";
 
 function cleanComment(value) {
   if (typeof value !== "string") return null;
   const text = value.trim().slice(0, 1000);
   return text === "" ? null : text;
+}
+
+function isFutureWorkDay(date) {
+  return String(date) > todayString();
 }
 
 /**
@@ -112,6 +115,13 @@ export async function submitDay(req, res, next) {
       return res.status(404).json({
         status: 404,
         message: "Journée introuvable.",
+      });
+    }
+
+    if (isFutureWorkDay(day.date)) {
+      return res.status(403).json({
+        status: 403,
+        message: "Impossible de soumettre une journée dans le futur.",
       });
     }
 
@@ -230,6 +240,13 @@ export async function saveDay(req, res, next) {
         .status(404)
         .json({ status: 404, message: "Journée introuvable." });
     }
+    if (isFutureWorkDay(day.date)) {
+      return res.status(403).json({
+        status: 403,
+        message: "Impossible de sauvegarder une journée dans le futur.",
+      });
+    }
+
     if (day.isSubmitted) {
       return res
         .status(409)
@@ -291,14 +308,10 @@ export async function saveDay(req, res, next) {
   }
 }
 
-const IMAGE_ROOT = fileURLToPath(
-  new URL("../uploads/comments/", import.meta.url),
-);
-
 const IMAGE_NAME = /^[0-9a-f-]{36}\.(jpg|png|webp)$/;
 const MAX_IMAGES = 10;
 const MAX_FILES_PER_REQUEST = 5;
-const MAX_FILE_SIZE = MAX_FILES_PER_REQUEST * 1024 * 1024;
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
 const uploader = multer({
   storage: multer.memoryStorage(),
@@ -348,10 +361,9 @@ function extensionImage(buffer) {
   return null;
 }
 
-function dossier(type, id) {
-  return path.join(IMAGE_ROOT, type, String(id));
+function blobPath(type, id, name) {
+  return `comments/${type}/${id}/${name}`;
 }
-
 async function trouverCible(req, transaction, modification = false) {
   const type = req.params.type;
   const id = Number(req.params.id);
@@ -414,11 +426,19 @@ async function trouverCible(req, transaction, modification = false) {
     throw createHttpError("Journée déjà soumise.", 409);
   }
 
+  if (modification && isFutureWorkDay(jour.date)) {
+    throw createHttpError(
+      "Impossible de modifier une journée dans le futur.",
+      403,
+    );
+  }
+
   return { cible, type, id };
 }
 
 export async function ajouterImagesCommentaire(req, res, next) {
-  const fichiersCrees = [];
+  const uploadedUrls = [];
+  let committed = false;
 
   try {
     if (!req.files?.length) {
@@ -431,6 +451,12 @@ export async function ajouterImagesCommentaire(req, res, next) {
       throw createHttpError("Formats acceptés : JPEG, PNG et WebP.", 400);
     }
 
+    const mimeTypes = {
+      jpg: "image/jpeg",
+      png: "image/png",
+      webp: "image/webp",
+    };
+
     const images = await bd.transaction(async (transaction) => {
       const { cible, type, id } = await trouverCible(req, transaction, true);
 
@@ -442,18 +468,19 @@ export async function ajouterImagesCommentaire(req, res, next) {
         throw createHttpError("Maximum 10 images par commentaire.", 422);
       }
 
-      const repertoire = dossier(type, id);
-      await fs.mkdir(repertoire, { recursive: true });
-
       const nouvelles = [];
 
       for (let i = 0; i < req.files.length; i++) {
         const nom = `${randomUUID()}.${extensions[i]}`;
-        const destination = path.join(repertoire, nom);
 
-        await fs.writeFile(destination, req.files[i].buffer, { flag: "wx" });
+        const blob = await put(blobPath(type, id, nom), req.files[i].buffer, {
+          access: "public",
+          contentType: mimeTypes[extensions[i]],
+          addRandomSuffix: false,
+          token: process.env.BLOB_READ_WRITE_TOKEN,
+        });
 
-        fichiersCrees.push(destination);
+        uploadedUrls.push(blob.url);
         nouvelles.push(nom);
       }
 
@@ -464,17 +491,28 @@ export async function ajouterImagesCommentaire(req, res, next) {
       return resultat;
     });
 
-    res.status(201).json({
+    committed = true;
+
+    return res.status(201).json({
       message: "Images ajoutées.",
       data: { commentImages: images },
     });
   } catch (error) {
-    // Nettoyage si la transaction échoue.
-    await Promise.all(
-      fichiersCrees.map((fichier) =>
-        fs.rm(fichier, { force: true }).catch(() => {}),
-      ),
-    );
+    if (!committed) {
+      const cleanup = await Promise.allSettled(
+        uploadedUrls.map((url) =>
+          del(url, {
+            token: process.env.BLOB_READ_WRITE_TOKEN,
+          }),
+        ),
+      );
+
+      for (const result of cleanup) {
+        if (result.status === "rejected") {
+          console.error("Échec du nettoyage d'une image Blob :", result.reason);
+        }
+      }
+    }
 
     next(error);
   }
@@ -494,23 +532,18 @@ export async function lireImageCommentaire(req, res, next) {
       throw createHttpError("Image introuvable.", 404);
     }
 
-    const chemin = path.join(dossier(type, id), nom);
+    const result = await get(blobPath(type, id, nom), {
+      access: "public",
+      token: process.env.BLOB_READ_WRITE_TOKEN,
+    });
 
-    let contenu;
-
-    try {
-      contenu = await fs.readFile(chemin);
-    } catch (error) {
-      if (error.code === "ENOENT") {
-        throw createHttpError("Fichier introuvable.", 404);
-      }
-
-      throw error;
+    if (!result || result.statusCode !== 200 || !result.stream) {
+      throw createHttpError("Fichier introuvable.", 404);
     }
 
-    const extension = path.extname(nom);
+    const extension = nom.slice(nom.lastIndexOf("."));
 
-    const mime = {
+    const mimeType = {
       ".jpg": "image/jpeg",
       ".png": "image/png",
       ".webp": "image/webp",
@@ -518,13 +551,23 @@ export async function lireImageCommentaire(req, res, next) {
 
     res.set("Cache-Control", "private, no-store");
     res.set("X-Content-Type-Options", "nosniff");
+    res.type(mimeType);
 
-    res.type(mime).send(contenu);
+    const stream = Readable.fromWeb(result.stream);
+
+    stream.on("error", (error) => {
+      if (res.headersSent) {
+        res.destroy(error);
+      } else {
+        next(error);
+      }
+    });
+
+    stream.pipe(res);
   } catch (error) {
     next(error);
   }
 }
-
 export async function supprimerImageCommentaire(req, res, next) {
   try {
     const nom = req.params.nom;
@@ -553,13 +596,15 @@ export async function supprimerImageCommentaire(req, res, next) {
       },
     );
 
-    await fs
-      .rm(path.join(dossier(type, id), nom), { force: true })
-      .catch((error) => {
-        console.error("Image orpheline à nettoyer :", error);
+    try {
+      await del(blobPath(type, id, nom), {
+        token: process.env.BLOB_READ_WRITE_TOKEN,
       });
+    } catch (error) {
+      console.error("Image orpheline à nettoyer dans Vercel Blob :", error);
+    }
 
-    res.json({
+    return res.json({
       message: "Image supprimée.",
       data: { commentImages: restantes },
     });

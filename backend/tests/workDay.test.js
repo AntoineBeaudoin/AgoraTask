@@ -6,13 +6,12 @@ import {
   afterAll,
   beforeEach,
   afterEach,
+  vi,
 } from "vitest";
 import request from "supertest";
 import jwt from "jsonwebtoken";
 import bd from "../models/bd.mjs";
-import { rm, access } from "node:fs/promises";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { put, get, del, __testBlobs } from "@vercel/blob";
 import {
   Compte,
   Task,
@@ -23,6 +22,45 @@ import {
   work_day_task,
   work_day_sub_task,
 } from "../models/bd_index.mjs";
+vi.mock("@vercel/blob", () => {
+  const blobs = new Map();
+
+  const baseUrl = "https://tests.public.blob.vercel-storage.com/";
+
+  return {
+    __testBlobs: blobs,
+
+    put: vi.fn(async (pathname, contents) => {
+      blobs.set(pathname, Buffer.from(contents));
+
+      return {
+        url: `${baseUrl}${pathname}`,
+      };
+    }),
+
+    get: vi.fn(async (pathname) => {
+      const contents = blobs.get(pathname);
+
+      if (!contents) return null;
+
+      return {
+        statusCode: 200,
+        stream: new ReadableStream({
+          start(controller) {
+            controller.enqueue(new Uint8Array(contents));
+            controller.close();
+          },
+        }),
+      };
+    }),
+
+    del: vi.fn(async (urlOrPathname) => {
+      const pathname = String(urlOrPathname).replace(baseUrl, "");
+
+      blobs.delete(pathname);
+    }),
+  };
+});
 import app from "../app.mjs";
 
 describe("Tests en lien avec les journées de travail", function () {
@@ -59,6 +97,11 @@ describe("Tests en lien avec les journées de travail", function () {
   });
 
   beforeEach(async function () {
+    __testBlobs.clear();
+
+    vi.mocked(put).mockClear();
+    vi.mocked(get).mockClear();
+    vi.mocked(del).mockClear();
     await Compte.destroy({ where: { courriel: [EMAIL_EMPLOYE, EMAIL_AUTRE] } });
     await Task.destroy({ where: { title: TITRE_TACHE } });
 
@@ -251,6 +294,34 @@ describe("Tests en lien avec les journées de travail", function () {
     expect(day.comment).toBeNull();
   });
 
+  it("refuse de sauvegarder une journée future", async function () {
+    await day.update({ date: "2099-01-01" });
+
+    const response = await save(day.id, { comment: "À conserver" });
+
+    expect(response.status).toBe(403);
+    expect(response.body.message).toBe(
+      "Impossible de sauvegarder une journée dans le futur.",
+    );
+
+    await day.reload();
+    expect(day.comment).toBeNull();
+  });
+
+  it("refuse de soumettre une journée future", async function () {
+    await day.update({ date: "2099-01-01" });
+
+    const response = await submit(day.id, { comment: "À conserver" });
+
+    expect(response.status).toBe(403);
+    expect(response.body.message).toBe(
+      "Impossible de soumettre une journée dans le futur.",
+    );
+
+    await day.reload();
+    expect(day.isSubmitted).toBe(false);
+  });
+
   it("refuse de modifier la journée d'un autre compte", async function () {
     const response = await save(autreDay.id, { comment: "Piraté" });
     expect(response.status).toBe(404);
@@ -264,10 +335,6 @@ describe("Tests en lien avec les journées de travail", function () {
     const PNG = Buffer.from(
       "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScL/nwAAAABJRU5ErkJggg==",
       "base64",
-    );
-
-    const IMAGE_ROOT = fileURLToPath(
-      new URL("../uploads/comments/", import.meta.url),
     );
 
     function autorisation(compte) {
@@ -310,23 +377,6 @@ describe("Tests en lien avec les journées de travail", function () {
         .set("Authorization", `Bearer ${auth}`);
     }
 
-    // Nettoie uniquement les images créées pendant les tests.
-    afterEach(async function () {
-      for (const [type, instance] of [
-        ["day", day],
-        ["day", autreDay],
-        ["task", dayTask],
-        ["subtask", daySubTask],
-      ]) {
-        if (instance) {
-          await rm(path.join(IMAGE_ROOT, type, String(instance.id)), {
-            recursive: true,
-            force: true,
-          });
-        }
-      }
-    });
-
     it.each([
       ["journée", "day", () => day],
       ["tâche", "task", () => dayTask],
@@ -362,9 +412,16 @@ describe("Tests en lien avec les journées de travail", function () {
         await instance.reload();
         expect(instance.commentImages).toEqual([]);
 
-        await expect(
-          access(path.join(IMAGE_ROOT, type, String(instance.id), nom)),
-        ).rejects.toMatchObject({ code: "ENOENT" });
+        const blobKey = `comments/${type}/${instance.id}/${nom}`;
+
+        expect(__testBlobs.has(blobKey)).toBe(false);
+
+        expect(del).toHaveBeenCalledWith(
+          blobKey,
+          expect.objectContaining({
+            token: process.env.BLOB_READ_WRITE_TOKEN,
+          }),
+        );
 
         expect((await lireImage(type, instance.id, nom)).status).toBe(404);
       },
@@ -442,6 +499,30 @@ describe("Tests en lien avec les journées de travail", function () {
       await dayTask.reload();
       expect(dayTask.commentImages).toEqual([]);
     });
+    it("ne conserve aucune image si Vercel Blob échoue", async function () {
+      vi.mocked(put).mockRejectedValueOnce(new Error("Blob indisponible"));
+
+      const reponse = await ajouterImages("task", dayTask.id);
+
+      expect(reponse.status).toBe(500);
+
+      await dayTask.reload();
+
+      expect(dayTask.commentImages).toEqual([]);
+      expect(__testBlobs.size).toBe(0);
+    });
+    it("interdit les photos d'une journée future", async function () {
+      await day.update({ date: "2099-01-01" });
+
+      const reponse = await ajouterImages("day", day.id);
+
+      expect(reponse.status).toBe(403);
+      expect(put).not.toHaveBeenCalled();
+
+      await day.reload();
+
+      expect(day.commentImages).toEqual([]);
+    });
 
     it("refuse une image de plus de 5 Mo", async function () {
       const reponse = await ajouterImages("day", day.id, [
@@ -484,6 +565,25 @@ describe("Tests en lien avec les journées de travail", function () {
 
       await day.reload();
       expect(day.commentImages).toHaveLength(10);
+    });
+    it("envoie les images vers Vercel Blob", async function () {
+      const reponse = await ajouterImages("task", dayTask.id);
+
+      expect(reponse.status).toBe(201);
+
+      const [nom] = reponse.body.data.commentImages;
+
+      expect(put).toHaveBeenCalledWith(
+        `comments/task/${dayTask.id}/${nom}`,
+        PNG,
+        expect.objectContaining({
+          access: "public",
+          contentType: "image/png",
+          addRandomSuffix: false,
+        }),
+      );
+
+      expect(__testBlobs.has(`comments/task/${dayTask.id}/${nom}`)).toBe(true);
     });
 
     it("requiert un token pour ajouter, lire ou supprimer", async function () {
