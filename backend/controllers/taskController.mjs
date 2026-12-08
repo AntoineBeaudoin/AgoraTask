@@ -653,56 +653,59 @@ export async function getMyTasks(req, res, next) {
 export async function saveProgress(req, res, next) {
   try {
     const items = req.body.tasks;
+
     if (!Array.isArray(items) || items.length === 0) {
-      return res
-        .status(400)
-        .json({ status: 400, message: "Aucune tâche à enregistrer." });
+      return res.status(400).json({
+        status: 400,
+        message: "Aucune tâche à enregistrer.",
+      });
     }
 
-    await bd.transaction(async function (t) {
-      for (let i = 0; i < items.length; i++) {
-        const item = items[i];
-        if (!item || !item.tacheAFaireId) continue;
+    await bd.transaction(async (t) => {
+      for (const item of items) {
+        if (!item?.id) continue;
 
-        // Le include sur workDay garantit que la tâche appartient au compte connecté
+        // Vérifie que la tâche appartient au compte connecté.
         const workTask = await work_day_task.findOne({
-          where: { id: item.tacheAFaireId },
-          include: [
-            {
-              model: work_day,
-              as: "workDay",
-              where: { accountId: req.user.id },
-              attributes: [],
-            },
-          ],
+          where: { id: item.id },
+          include: [{
+            model: work_day,
+            as: "workDay",
+            where: { accountId: req.user.id },
+            attributes: [],
+          }],
           transaction: t,
         });
+
         if (!workTask) continue;
 
-        const comment = item.commentaire
-          ? String(item.commentaire).trim().slice(0, 1000)
-          : null;
+        const comment = String(item.comment ?? "").trim().slice(0, 1000);
 
-        await workTask.update(
-          {
-            isCompleted: item.isCompleted === true,
-            comment: comment || null,
-          },
-          { transaction: t },
-        );
+        await workTask.update({
+          isCompleted: item.isCompleted === true,
+          comment: comment || null,
+        }, { transaction: t });
 
-        const subs = Array.isArray(item.sousTaches) ? item.sousTaches : [];
-        for (let j = 0; j < subs.length; j++) {
-          const sub = await work_day_sub_task.findOne({
-            where: { workDayTaskId: workTask.id, subTaskId: subs[j].id },
+        // Enregistre également les commentaires des sous-tâches.
+        for (const subItem of item.subTasks ?? []) {
+          const subTask = await work_day_sub_task.findOne({
+            where: {
+              id: subItem.id,
+              workDayTaskId: workTask.id,
+            },
             transaction: t,
           });
-          if (!sub) continue;
 
-          await sub.update(
-            { isCompleted: subs[j].isCompleted === true },
-            { transaction: t },
-          );
+          if (!subTask) continue;
+
+          const subComment = String(subItem.comment ?? "")
+            .trim()
+            .slice(0, 1000);
+
+          await subTask.update({
+            isCompleted: subItem.isCompleted === true,
+            comment: subComment || null,
+          }, { transaction: t });
         }
       }
     });
@@ -713,6 +716,7 @@ export async function saveProgress(req, res, next) {
       path: "/api/task/progress",
       timestamp: new Date().toISOString(),
     });
+
   } catch (err) {
     next(err);
   }

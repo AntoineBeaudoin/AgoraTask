@@ -5,6 +5,7 @@ import { put, get, del } from "@vercel/blob";
 import { Readable } from "node:stream";
 import {
   Task,
+  task_priority,
   occurrence_de_tache,
   sous_tache,
   work_day,
@@ -46,8 +47,16 @@ export async function getMyDay(req, res, next) {
           model: work_day_task,
           as: "tasks",
           include: [
-            { model: Task, as: "task" },
-            { model: occurrence_de_tache, as: "occurrence" },
+            {
+              model: Task,
+              as: "task",
+              include: [{ model: task_priority, as: "priority" }],
+            },
+            {
+              model: occurrence_de_tache,
+              as: "occurrence",
+              include: [{ model: task_priority, as: "priority" }],
+            },
             {
               model: work_day_sub_task,
               as: "subTasks",
@@ -97,11 +106,6 @@ export async function getMyDay(req, res, next) {
   }
 }
 
-/**
- * Soumet la journée de travail du compte connecté.
- * Règles : une tâche ou une sous-tâche non terminée doit avoir un commentaire.
- * Le commentaire global de la journée est optionnel.
- */
 export async function submitDay(req, res, next) {
   try {
     const day = await work_day.findOne({
@@ -220,21 +224,12 @@ export async function submitDay(req, res, next) {
   }
 }
 
-/**
- * Sauvegarde le progrès de la journée de travail d'un employé.
- *
- * @export
- * @async
- * @param {*} req La requête envoyée par le frontend.
- * @param {*} res La réponse à retourner au frontend.
- * @param {*} next Le prochain middleware à appeler, en cas d'erreur.
- * @returns {unknown} Un message de succès si la journée a été sauvegardée, ou bien une erreur.
- */
 export async function saveDay(req, res, next) {
   try {
     const day = await work_day.findOne({
       where: { id: req.params.id, accountId: req.user.id },
     });
+
     if (!day) {
       return res
         .status(404)

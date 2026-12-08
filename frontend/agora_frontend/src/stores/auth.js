@@ -58,7 +58,6 @@ export const useAuthStore = defineStore('auth', () => {
         errorMessage.value = response.status + ': ' + (response.message || 'Erreur lors de la récupération des employés')
         return null
       }
-      console.log("get employes response ", response);
       return response.data
     }
     catch (err) {
@@ -145,6 +144,17 @@ export const useAuthStore = defineStore('auth', () => {
       return jwtDecode(token.value).email
     } catch {
       return null
+    }
+  }
+
+  function getFullName(){
+    if(!token.value) return null
+    try{
+      const decoded = jwtDecode(token.value);
+      return `${decoded.firstName} ${decoded.lastName}`;
+    }
+    catch{
+      return null;
     }
   }
 
@@ -252,6 +262,7 @@ export const useAuthStore = defineStore('auth', () => {
     isUserEnAttente,
     getRole,
     getEmail,
+    getFullName,
     getUserById,
     getEmployes,
     changePassword,

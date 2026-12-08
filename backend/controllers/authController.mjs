@@ -141,6 +141,8 @@ export async function loginUser(req, res, next) {
         email: user.courriel,
         id: user.id,
         role: user.role,
+        firstName: user.prenom,
+        lastName: user.nom
       },
       process.env.JWT_SECRET,
       {
