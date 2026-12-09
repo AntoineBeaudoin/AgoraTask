@@ -384,23 +384,6 @@ describe("Tests en lien avec les journées de travail", function () {
   });
 
   afterEach(async function () {
-    const imageRoot = fileURLToPath(
-      new URL("../uploads/comments/__tests__/", import.meta.url),
-    );
-    for (const [type, instance] of [
-      ["day", day],
-      ["day", autreDay],
-      ["task", dayTask],
-      ["subtask", daySubTask],
-    ]) {
-      if (instance) {
-        await rm(path.join(imageRoot, type, String(instance.id)), {
-          recursive: true,
-          force: true,
-        });
-      }
-    }
-
     vi.restoreAllMocks();
 
     if (sousTache) {
