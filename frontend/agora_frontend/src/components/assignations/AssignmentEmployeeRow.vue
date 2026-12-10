@@ -19,7 +19,7 @@
       </select>
     </div>
 
-    <span v-if="jour.tasks?.some((t) => t.isAutomatic)" class="status-badge status-badge--success">Auto</span>
+    <span v-if="jour.tasks?.some((t) => t.isAutomatic)" class="status-badge status-badge--success" data-testid="auto-marker">Auto</span>
     <AssignmentStatusPill v-if="jour.tasks?.length" :complete="toutesTerminees(jour.tasks)" />
     <span v-else class="muted small text-nowrap">0 tâche</span>
   </div>
