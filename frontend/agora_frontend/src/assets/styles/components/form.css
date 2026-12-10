@@ -1,3 +1,6 @@
+/* Formulaires : grille de champs, libellés, champs (.control, .control--compact),
+   états d'erreur, aides, alertes (.form-alert, --success, --warning) et actions.
+   Vues : GestionEmployesView, GestionAssignations, HistoriqueView (date). */
 .form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

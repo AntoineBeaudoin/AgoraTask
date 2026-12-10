@@ -1,3 +1,6 @@
+/* Éléments propres aux modales de tâches : zones de dépôt d'images,
+   vignettes, glisser-déposer.
+   Vues : TaskModal, TaskDescriptionModal, PosteModal. */
 .modal.fade {
   display: block !important;
   opacity: 1 !important;

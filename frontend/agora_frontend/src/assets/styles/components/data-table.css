@@ -1,3 +1,6 @@
+/* Tableaux de données (.data-table), défilement horizontal, contrôles en ligne,
+   et sous-rangées groupées (.data-table__subrow).
+   Vues : GestionEmployesView. */
 .table-scroll {
   width: 100%;
   overflow-x: auto;

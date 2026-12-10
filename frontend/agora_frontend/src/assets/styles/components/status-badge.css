@@ -1,3 +1,5 @@
+/* Pastilles de statut (Actif, Terminée, À compléter, Auto…) : neutre, succès, avertissement, danger.
+   Vues : GestionEmployesView, HistoriqueView, AssignmentStatusPill, AssignmentEmployeeRow. */
 .status-badge {
   display: inline-block;
   padding: 6px 11px;

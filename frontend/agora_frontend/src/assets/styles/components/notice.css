@@ -1,4 +1,5 @@
-/* Message de page refermable (succès / erreur). */
+/* Messages de page (succès / erreur), avec bouton de fermeture ou lien optionnel.
+   Vues : GestionAssignations, FormScanView. */
 .notice {
   display: flex;
   justify-content: space-between;

@@ -1,3 +1,6 @@
+/* Rangées sélectionnables d'une liste d'employés, avec version composite
+   (bouton + sélecteur de poste du jour).
+   Vues : HistoriqueView, AssignmentEmployeeRow (GestionAssignations). */
 .select-row {
   display: flex;
   align-items: center;

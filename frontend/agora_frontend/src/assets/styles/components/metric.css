@@ -1,4 +1,5 @@
-/* Petite tuile étiquette + valeur (ex. horaire et priorité d'une tâche). */
+/* Tuiles étiquette + valeur (horaire et priorité d'une tâche).
+   Vues : GestionAssignations. */
 .metric {
   display: flex;
   flex-direction: column;

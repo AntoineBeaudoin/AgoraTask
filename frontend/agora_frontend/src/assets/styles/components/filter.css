@@ -1,3 +1,5 @@
+/* Filtres : onglets (.filter-tab) et pastilles (.filter-chip) avec état actif.
+   Vues : GestionEmployesView (statut et rôle). */
 .filter-tabs {
   display: flex;
   flex-wrap: wrap;

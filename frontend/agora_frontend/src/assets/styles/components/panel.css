@@ -1,3 +1,6 @@
+/* Panneaux blancs (.panel) et leurs parties : en-tête, barre d'outils, corps, compteur,
+   titre de section, et zones en retrait .inset / .inset--accent.
+   Vues : GestionEmployes, GestionAssignations, HistoriqueView, FormScanView. */
 .panel {
   overflow: visible;
   background: var(--color-surface);

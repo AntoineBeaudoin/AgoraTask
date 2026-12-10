@@ -1,3 +1,6 @@
+/* Mise en page générale : .page, .page-header, grille deux colonnes .split,
+   utilitaires .stack, .cluster, .muted, .text-pre-wrap.
+   Vues : toutes. */
 .page {
   width: 100%;
   max-width: var(--page-max-width);

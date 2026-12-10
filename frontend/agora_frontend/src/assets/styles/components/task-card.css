@@ -1,3 +1,6 @@
+/* Carte d'une tâche : en-tête, métadonnées, sections, barres d'actions,
+   et commentaires (.note) qui conservent les retours à la ligne.
+   Vues : GestionAssignations, HistoriqueView, TaskModal. */
 .task-card {
   padding: 16px;
   border: 1px solid var(--color-border);

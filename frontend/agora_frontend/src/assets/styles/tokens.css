@@ -1,4 +1,6 @@
-/* Variables partagées. */
+/* Variables de design partagées : couleurs, typographie, espacements, rayons, ombres.
+   Toutes les autres feuilles utilisent ces variables ; on ne met pas de couleur en dur ailleurs.
+   Vues : toutes. */
 :root {
   /* Texte */
   --color-ink: #212529;

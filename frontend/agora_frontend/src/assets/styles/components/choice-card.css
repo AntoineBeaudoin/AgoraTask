@@ -1,4 +1,5 @@
-/* Grille de choix (boutons radio affichés en cartes). */
+/* Choix sous forme de cartes (boutons radio) en grille.
+   Vues : GestionAssignations (modale « Assigner une tâche »). */
 .choice-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -8,7 +9,6 @@
   padding: 2px;
 }
 
-/* Sélecteur doublé pour l'emporter sur « .form-field label ». */
 .choice-grid .choice-card {
   display: flex;
   align-items: flex-start;

@@ -1,4 +1,5 @@
-/* Bande de chiffres clés (ex. résumé des assignations). */
+/* Bande de chiffres clés (employés, tâches, tâches terminées, date consultée).
+   Vues : AssignmentSummary (GestionAssignations). */
 .summary-strip {
   display: flex;
   flex-wrap: wrap;

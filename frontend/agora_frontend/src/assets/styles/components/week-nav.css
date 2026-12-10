@@ -1,4 +1,5 @@
-/* Navigation semaine / journée en haut d'un planning. */
+/* Navigation semaine / journée d'un planning : flèches, sélecteur de jours, actions.
+   Vues : AssignmentWeekNavigator (GestionAssignations). */
 .week-nav {
   display: grid;
   gap: 18px;

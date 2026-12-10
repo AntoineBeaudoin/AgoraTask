@@ -1,4 +1,5 @@
-/* Grille de vignettes photo (ex. pages d'un formulaire numérisé). */
+/* Grille de vignettes photo avec nom de fichier et bouton de retrait.
+   Vues : FormScanView (pages du formulaire numérisé). */
 .photo-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));

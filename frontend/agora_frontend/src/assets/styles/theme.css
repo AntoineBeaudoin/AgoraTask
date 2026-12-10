@@ -1,3 +1,6 @@
+/* Adaptation de Bootstrap à nos variables : boutons (.btn-*), cartes, champs, .btn-link,
+   barre de progression (.progress, .progress--lg) et focus des champs fichier masqués.
+   Vues : toutes. */
 :root {
   --bs-body-font-family: var(--font-sans);
   --bs-body-color: var(--color-ink);

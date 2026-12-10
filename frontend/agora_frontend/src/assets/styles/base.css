@@ -1,3 +1,5 @@
+/* Styles de base des éléments HTML (body, titres, paragraphes, images, focus clavier).
+   Vues : toutes. */
 *,
 *::before,
 *::after {

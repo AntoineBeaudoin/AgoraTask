@@ -1,5 +1,6 @@
-/* Bande « Journées d'activité » accrochée sous une rangée de tableau
-   (personnel de terrain). À utiliser dans une .data-table__subrow. */
+/* Bande verte « Journées d'activité » (cases à cocher par jour) sous la rangée
+   d'un employé de terrain.
+   Vues : GestionEmployesView. */
 .activity-strip {
   display: flex;
   flex-wrap: wrap;

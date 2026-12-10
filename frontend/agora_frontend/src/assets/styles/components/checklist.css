@@ -1,3 +1,5 @@
+/* Liste de sous-tâches avec pastille cochée / non cochée.
+   Vues : GestionAssignations, HistoriqueView. */
 .checklist__item {
   display: flex;
   align-items: center;

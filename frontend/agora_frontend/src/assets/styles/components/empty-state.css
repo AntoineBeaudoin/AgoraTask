@@ -1,3 +1,5 @@
+/* États vides et de chargement (« Aucun employé… », « Sélectionnez un employé »), avec icône optionnelle.
+   Vues : GestionEmployesView, GestionAssignations, HistoriqueView. */
 .empty-state {
   padding: 70px 20px;
   text-align: center;

@@ -1,3 +1,5 @@
+/* En-tête de l'employé sélectionné : avatar, nom, informations secondaires.
+   Vues : GestionAssignations, HistoriqueView. */
 .profile-header {
   display: flex;
   align-items: center;
