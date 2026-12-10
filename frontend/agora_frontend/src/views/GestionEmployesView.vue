@@ -7,9 +7,11 @@
         <p>Gérez les comptes, les rôles et l'accès des employés.</p>
       </div>
 
+      <div class="page-header__actions">
       <button class="btn btn-primary" @click="toggleCreateForm">
         {{ showCreateForm ? 'Fermer' : '+ Créer un compte' }}
       </button>
+      </div>
     </header>
 
     <EditPasswordModal />
@@ -101,16 +103,16 @@
     </div>
 
     <div class="filter-tabs">
-      <button class="filter-tab" :class="{ active: displayTitle === 'Employés actifs' }" @click="LoadUsers">
+      <button class="filter-tab" :class="{ 'is-active': displayTitle === 'Employés actifs' }" @click="LoadUsers">
         Employés actifs
       </button>
 
-      <button class="filter-tab" :class="{ active: displayTitle === 'Employés archivés' }"
+      <button class="filter-tab" :class="{ 'is-active': displayTitle === 'Employés archivés' }"
         @click="ArchivedUsers">
         Employés archivés
       </button>
 
-      <button class="filter-tab" :class="{ active: displayTitle === 'Tous les employés' }" @click="allUsers">
+      <button class="filter-tab" :class="{ 'is-active': displayTitle === 'Tous les employés' }" @click="allUsers">
         Tous les employés
       </button>
     </div>
@@ -131,21 +133,21 @@
       <div class="panel-toolbar">
         <span class="filter-label"> Filtrer par rôle : </span>
 
-        <button class="filter-chip" :class="{ active: displayedRole === 'all' }" @click="filterUsersByRole('all')">
+        <button class="filter-chip" :class="{ 'is-active': displayedRole === 'all' }" @click="filterUsersByRole('all')">
           Tous
         </button>
 
-        <button class="filter-chip" :class="{ active: displayedRole === 'administrateur' }"
+        <button class="filter-chip" :class="{ 'is-active': displayedRole === 'administrateur' }"
           @click="filterUsersByRole('administrateur')">
           Administrateurs
         </button>
 
-        <button class="filter-chip" :class="{ active: displayedRole === 'coordonnateur' }"
+        <button class="filter-chip" :class="{ 'is-active': displayedRole === 'coordonnateur' }"
           @click="filterUsersByRole('coordonnateur')">
           Coordonnateurs
         </button>
 
-        <button class="filter-chip" :class="{ active: displayedRole === 'personnel_de_terrain' }"
+        <button class="filter-chip" :class="{ 'is-active': displayedRole === 'personnel_de_terrain' }"
           @click="filterUsersByRole('personnel_de_terrain')">
           Personnel de terrain
         </button>
