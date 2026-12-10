@@ -1,0 +1,35 @@
+.select-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  background: var(--color-surface);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.select-row:hover,
+.select-row.is-selected {
+  background: var(--color-surface-hover);
+  border-color: var(--color-action-hover);
+}
+
+.select-row__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.select-row__body > span {
+  color: var(--color-ink-muted);
+}
+
+.select-row__chevron {
+  font-size: 1.6rem;
+  color: var(--color-ink-muted);
+}

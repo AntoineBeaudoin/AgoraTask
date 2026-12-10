@@ -1,0 +1,36 @@
+.task-card {
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+}
+
+.task-card__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.task-card__header h3 {
+  margin: 0;
+}
+
+.task-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 10px;
+  font-size: var(--font-size-sm);
+}
+
+.task-card__section {
+  margin-top: 16px;
+}
+
+.note {
+  margin-top: 10px;
+  padding: 9px;
+  background: var(--color-surface-sunken);
+  border-radius: var(--radius-control);
+}

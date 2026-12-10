@@ -17,6 +17,11 @@
 @import './styles/components/form.css';
 @import './styles/components/empty-state.css';
 @import './styles/components/avatar.css';
+@import './styles/components/select-row.css';
+@import './styles/components/profile-header.css';
+@import './styles/components/task-card.css';
+@import './styles/components/checklist.css';
 @import './styles/components/task-modal.css';
+
 
 @import './styles/print.css';
