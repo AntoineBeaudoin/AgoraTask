@@ -105,7 +105,41 @@
             </div>
           </div>
 
-          <div v-if="EmployeTaches.length === 0" class="empty-state">
+          <section class="progression-employe" aria-label="Progression des tâches">
+            <div class="progression-details">
+              <strong>Progression des tâches</strong>
+              <span
+                >{{ nombreTerminees }} / {{ EmployeTaches.length }} terminée(s) —
+                {{ pourcentage }} %</span
+              >
+            </div>
+            <div
+              class="progression-piste"
+              role="progressbar"
+              aria-label="Tâches terminées"
+              :aria-valuenow="pourcentage"
+              aria-valuemin="0"
+              aria-valuemax="100"
+            >
+              <div class="progression-remplissage" :style="{ width: pourcentage + '%' }"></div>
+            </div>
+          </section>
+
+          <section
+            v-if="jourSoumis && (jourSoumis.comment || jourSoumis.commentImages?.length)"
+            class="commentaire-journee"
+          >
+            <h3>Commentaire de la journée</h3>
+            <p v-if="jourSoumis.comment">{{ jourSoumis.comment }}</p>
+            <CommentImages
+              v-if="jourSoumis.commentImages?.length"
+              type="day"
+              :target-id="jourSoumis.id"
+              :images="jourSoumis.commentImages"
+            />
+          </section>
+
+          <div v-if="EmployeTaches.length === 0" class="etat-vide">
             Aucune tâche trouvée pour cet employé pour cette journée.
           </div>
 
@@ -179,12 +213,18 @@
                 {{ tache.occurrence_de_tache.task.description }}
               </p>
 
-              <div v-if="tache.commentaire" class="note">
-                <span> Commentaire </span>
-
-                <p>
-                  {{ tache.commentaire }}
-                </p>
+              <div
+                v-if="tache.commentaire || tache.commentImages?.length"
+                class="note"
+              >
+                <span>Commentaire</span>
+                <p v-if="tache.commentaire">{{ tache.commentaire }}</p>
+                <CommentImages
+                  v-if="tache.commentImages?.length"
+                  type="task"
+                  :target-id="tache.id"
+                  :images="tache.commentImages"
+                />
               </div>
 
               <div class="task-card__section">
@@ -217,10 +257,24 @@
                     </p>
 
                     <div
-                      v-if="sousTache.SousTachesAFaire?.commentaire"
+                      v-if="
+                        sousTache.SousTachesAFaire?.commentaire ||
+                        sousTache.SousTachesAFaire?.commentImages?.length
+                      "
                       class="note"
                     >
-                      {{ sousTache.SousTachesAFaire.commentaire }}
+                      <p v-if="sousTache.SousTachesAFaire?.commentaire">
+                        {{ sousTache.SousTachesAFaire.commentaire }}
+                      </p>
+                      <CommentImages
+                        v-if="
+                          sousTache.SousTachesAFaire?.commentImages?.length &&
+                          sousTache.workDaySubTaskId
+                        "
+                        type="subtask"
+                        :target-id="sousTache.workDaySubTaskId"
+                        :images="sousTache.SousTachesAFaire.commentImages"
+                      />
                     </div>
                   </div>
                 </div>
@@ -234,63 +288,70 @@
 </template>
 
 <script setup>
-import { ref, onMounted, watch } from 'vue'
+import { computed, ref, onMounted, watch } from 'vue'
 import { apiFetch } from '../utils/api.js'
+import CommentImages from '../components/assignations/CommentImages.vue'
 
 const dateHistorique = ref('')
 const EmployeEnService = ref([])
 const EmployeTaches = ref([])
 const employeSelectionne = ref(null)
+const jourSoumis = ref(null)
 const indexTache = ref(0)
-
-watch(dateHistorique, async (newDate) => {
-  rafraichirHistorique()
-})
+const nombreTerminees = computed(
+  () => EmployeTaches.value.filter((tache) => tache.isCompleted === true).length,
+)
+const pourcentage = computed(() =>
+  EmployeTaches.value.length
+    ? Math.round((nombreTerminees.value / EmployeTaches.value.length) * 100)
+    : 0,
+)
+let requeteListe = 0
+let requeteSelection = 0
 
 async function getEmployeEnService() {
+  const id = ++requeteListe
   try {
-    const data = await apiFetch('/historique?date=' + dateHistorique.value, {
+    const data = await apiFetch('/historique?date=' + encodeURIComponent(dateHistorique.value), {
       method: 'GET',
     })
-
-    EmployeEnService.value = data.data
+    if (id !== requeteListe) return
+    EmployeEnService.value = Array.isArray(data?.data) ? data.data : []
   } catch (error) {
+    if (id !== requeteListe) return
+    EmployeEnService.value = []
     console.error('Erreur lors de la récupération des employés en service :', error)
-  }
-}
-onMounted(async () => {
-  const today = new Date()
-
-  dateHistorique.value =
-    today.getFullYear() +
-    '-' +
-    String(today.getMonth() + 1).padStart(2, '0') +
-    '-' +
-    String(today.getDate()).padStart(2, '0')
-
-  await getEmployeEnService()
-})
-async function getEmployeTaches(compteId) {
-  try {
-    const data = await apiFetch('/historique/' + compteId + '?date=' + dateHistorique.value, {
-      method: 'GET',
-    })
-
-    EmployeTaches.value = data.data
-  } catch (error) {
-    console.error("Erreur lors de la récupération des tâches de l'employé :", error)
   }
 }
 
 async function selectionnerEmploye(employe) {
+  const id = ++requeteSelection
   employeSelectionne.value = employe
+  EmployeTaches.value = []
+  jourSoumis.value = null
   indexTache.value = 0
-  await getEmployeTaches(employe.id)
+  const suffixe = `?date=${encodeURIComponent(dateHistorique.value)}`
+  const [taches, jour] = await Promise.allSettled([
+    apiFetch(`/historique/${employe.id}${suffixe}`, { method: 'GET' }),
+    apiFetch(`/historique/history/${employe.id}${suffixe}`, { method: 'GET' }),
+  ])
+  if (id !== requeteSelection) return
+  if (taches.status === 'fulfilled') {
+    EmployeTaches.value = Array.isArray(taches.value?.data) ? taches.value.data : []
+  } else {
+    EmployeTaches.value = []
+    if (taches.reason?.status !== 404 && taches.reason?.statusCode !== 404) {
+      console.error('Erreur lors de la récupération des tâches :', taches.reason)
+    }
+  }
+  if (jour.status === 'fulfilled') jourSoumis.value = jour.value?.data ?? null
 }
 
 async function rafraichirHistorique() {
+  ++requeteSelection
   employeSelectionne.value = null
   EmployeTaches.value = []
+  jourSoumis.value = null
   indexTache.value = 0
   await getEmployeEnService()
 }

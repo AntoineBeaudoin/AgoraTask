@@ -25,7 +25,17 @@ const work_day_task = bd.define(
       type: DataTypes.TEXT,
       allowNull: true,
     },
+    commentImages: {
+      type: DataTypes.JSONB,
+      allowNull: false,
+      defaultValue: [],
+    },
     isCompleted: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+    },
+    isAutomatic: {
       type: DataTypes.BOOLEAN,
       allowNull: false,
       defaultValue: false,

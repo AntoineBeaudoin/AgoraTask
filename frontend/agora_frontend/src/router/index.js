@@ -61,6 +61,16 @@ const router = createRouter({
       meta: { title: 'Portail employé', requireAuth: true, role: 'personnel_de_terrain' },
     },
     {
+      path: '/scan',
+      name: 'formScan',
+      component: () => import('../views/FormScanView.vue'),
+      meta: {
+        title: 'Numériser un formulaire',
+        requireAuth: true,
+        roles: ['personnel_de_terrain', 'coordonnateur', 'administrateur'],
+      },
+    },
+    {
       path: '/GestionEmployes',
       name: 'GestionEmployes',
       component: GestionEmployesView,
@@ -70,7 +80,11 @@ const router = createRouter({
       path: '/GestionPostes',
       name: 'GestionPostes',
       component: PosteAdminView,
-      meta: { title: 'Gestion des postes de travail', requireAuth: true, roles: ['administrateur', 'coordonnateur'] },
+      meta: {
+        title: 'Gestion des postes de travail',
+        requireAuth: true,
+        roles: 'administrateur/coordonnateur',
+      },
     },
     {
       path: '/error',
@@ -83,6 +97,16 @@ const router = createRouter({
       component: () => import('../views/Historique.vue'),
       meta: {
         title: 'Historique des tâches',
+        requireAuth: true,
+        role: 'administrateur/coordonnateur',
+      },
+    },
+    {
+      path: '/assignments',
+      name: 'assignments',
+      component: () => import('../views/Assignments.vue'),
+      meta: {
+        title: 'Gestion des assignations',
         requireAuth: true,
         role: 'administrateur/coordonnateur',
       },

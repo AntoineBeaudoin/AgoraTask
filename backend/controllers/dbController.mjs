@@ -13,14 +13,14 @@ import {
   work_day,
   work_day_task,
   work_day_sub_task,
+  JourneesActivite,
+  planning_semaine,
 } from "../models/bd_index.mjs";
 
 let taskPrioritiesId = [];
 
-/**
- * Retire l'entierté des tables de la base de donnée
- */
 async function deleteTables() {
+  await planning_semaine.destroy({ where: {} });
   await work_day_sub_task.destroy({ where: {} });
   await work_day_task.destroy({ where: {} });
   await work_day.destroy({ where: {} });
@@ -30,6 +30,7 @@ async function deleteTables() {
   await TaskImage.destroy({ where: {} });
   await TaskDocument.destroy({ where: {} });
   await TaskLink.destroy({ where: {} });
+  await JourneesActivite.destroy({ where: {} });
   await Compte.destroy({ where: {} });
   await Task.destroy({ where: {} });
   await Poste.destroy({ where: {} });
@@ -38,66 +39,29 @@ async function deleteTables() {
 
 async function seedTaskPriorities() {
   taskPrioritiesId = [];
+
   let taskPriorities = [
-    await task_priority.create({ task_priority: "Important", weigth: 1 }),
-    await task_priority.create({ task_priority: "Normale", weigth: 2 }),
-    await task_priority.create({ task_priority: "Libre", weigth: 3 }),
+    await task_priority.create({
+      task_priority: "Important",
+      weigth: 1,
+    }),
+    await task_priority.create({
+      task_priority: "Normale",
+      weigth: 2,
+    }),
+    await task_priority.create({
+      task_priority: "Libre",
+      weigth: 3,
+    }),
   ];
+
   taskPriorities.map((task) => {
     taskPrioritiesId.push(task.id);
   });
 }
 
-function dateString(daysAgo) {
-  const date = new Date();
-  date.setDate(date.getDate() - daysAgo);
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const dayOfMonth = String(date.getDate()).padStart(2, "0");
-  return date.getFullYear() + "-" + month + "-" + dayOfMonth;
-}
-
-let workDaysByAccount = {};
-
 /**
- * Ajoute une tâche (et ses sous-tâches) à la journée de travail d'un compte.
- * La journée de travail est créée au besoin.
- */
-async function addToWorkDay(
-  compte,
-  tache,
-  occurrenceId,
-  commentaire,
-  sousTaches,
-) {
-  let day = workDaysByAccount[compte.id];
-  if (!day) {
-    day = await work_day.create({ accountId: compte.id, date: dateString(0) });
-    workDaysByAccount[compte.id] = day;
-  }
 
-  const dayTask = await work_day_task.create({
-    workDayId: day.id,
-    taskId: tache.id,
-    occurrenceId: occurrenceId,
-    comment: commentaire ?? null,
-    isCompleted: false,
-  });
-
-  for (let i = 0; i < sousTaches.length; i++) {
-    await work_day_sub_task.create({
-      workDayTaskId: dayTask.id,
-      subTaskId: sousTaches[i].id,
-      isCompleted: false,
-    });
-  }
-
-  return dayTask;
-}
-
-/**
- * Remplit la base de données avec des données de test.
- * Tout le seedage est exécuté dans une transaction : si une seule étape
- * échoue, rien n'est écrit dans la BD.
  *
  * @async
  * @param {*} req La requête envoyée par le frontend.
@@ -107,8 +71,8 @@ async function addToWorkDay(
 const seedDatabase = async (req, res) => {
   try {
     await deleteTables();
-    workDaysByAccount = {};
     await seedTaskPriorities();
+
     const hashedPassword = await bcrypt.hash("Test1234!", 15);
 
     const posteEntretien = await Poste.create({
@@ -155,9 +119,7 @@ const seedDatabase = async (req, res) => {
       IsArchived: false,
     });
 
-    const comptes = {};
-
-    comptes["Romain"] = await Compte.create({
+    await Compte.create({
       prenom: "Romain",
       nom: "Bredy",
       courriel: "romain@agoratask.com",
@@ -166,7 +128,7 @@ const seedDatabase = async (req, res) => {
       IsArchived: false,
     });
 
-    comptes["Clara"] = await Compte.create({
+    await Compte.create({
       prenom: "Clara",
       nom: "Côté",
       courriel: "clara@agoratask.com",
@@ -176,7 +138,7 @@ const seedDatabase = async (req, res) => {
       posteId: posteEntretien.id,
     });
 
-    comptes["Naomi"] = await Compte.create({
+    await Compte.create({
       prenom: "Naomi",
       nom: "Tremblay",
       courriel: "naomi@agoratask.com",
@@ -186,7 +148,7 @@ const seedDatabase = async (req, res) => {
       posteId: posteAppariteur.id,
     });
 
-    comptes["Zoé"] = await Compte.create({
+    await Compte.create({
       prenom: "Zoé",
       nom: "Fortin",
       courriel: "zoe@agoratask.com",
@@ -196,7 +158,7 @@ const seedDatabase = async (req, res) => {
       posteId: posteAppariteur.id,
     });
 
-    comptes["Mathieu"] = await Compte.create({
+    await Compte.create({
       prenom: "Mathieu",
       nom: "Gagné",
       courriel: "mathieu@agoratask.com",
@@ -206,7 +168,7 @@ const seedDatabase = async (req, res) => {
       posteId: posteAppariteur.id,
     });
 
-    comptes["Brahim"] = await Compte.create({
+    await Compte.create({
       prenom: "Brahim",
       nom: "Bouchard",
       courriel: "brahim@agoratask.com",
@@ -216,7 +178,7 @@ const seedDatabase = async (req, res) => {
       posteId: posteAppariteur.id,
     });
 
-    comptes["Sheng Ming"] = await Compte.create({
+    await Compte.create({
       prenom: "Sheng",
       nom: "Ming",
       courriel: "shengming@agoratask.com",
@@ -226,7 +188,7 @@ const seedDatabase = async (req, res) => {
       posteId: posteAppariteur.id,
     });
 
-    comptes["Colin"] = await Compte.create({
+    await Compte.create({
       prenom: "Colin",
       nom: "Giguère",
       courriel: "admin@admin.com",
@@ -235,7 +197,7 @@ const seedDatabase = async (req, res) => {
       IsArchived: false,
     });
 
-    comptes["Philipe"] = await Compte.create({
+    await Compte.create({
       prenom: "Philipe",
       nom: "Lavoie",
       courriel: "philipe@agoratask.com",
@@ -245,7 +207,7 @@ const seedDatabase = async (req, res) => {
       posteId: posteEntretien.id,
     });
 
-    comptes["Shelby"] = await Compte.create({
+    await Compte.create({
       prenom: "Shelby",
       nom: "Côté",
       courriel: "shelby@agoratask.com",
@@ -255,7 +217,7 @@ const seedDatabase = async (req, res) => {
       posteId: posteEntretien.id,
     });
 
-    comptes["Audrée"] = await Compte.create({
+    await Compte.create({
       prenom: "Audrée",
       nom: "Morin",
       courriel: "audree@agoratask.com",
@@ -265,7 +227,7 @@ const seedDatabase = async (req, res) => {
       posteId: posteEntretien.id,
     });
 
-    comptes["Léon"] = await Compte.create({
+    await Compte.create({
       prenom: "Léon",
       nom: "Simard",
       courriel: "leon@agoratask.com",
@@ -275,7 +237,7 @@ const seedDatabase = async (req, res) => {
       posteId: posteAppariteur.id,
     });
 
-    comptes["Mónica"] = await Compte.create({
+    await Compte.create({
       prenom: "Mónica",
       nom: "Desrosiers",
       courriel: "monica@agoratask.com",
@@ -285,7 +247,7 @@ const seedDatabase = async (req, res) => {
       posteId: posteEntretien.id,
     });
 
-    comptes["Stéphanie"] = await Compte.create({
+    await Compte.create({
       prenom: "Stéphanie",
       nom: "Lachance",
       courriel: "stephanie@agoratask.com",
@@ -295,7 +257,7 @@ const seedDatabase = async (req, res) => {
       posteId: posteEntretien.id,
     });
 
-    comptes["Sébastien"] = await Compte.create({
+    await Compte.create({
       prenom: "Sébastien",
       nom: "Roy",
       courriel: "sebastien@agoratask.com",
@@ -361,18 +323,22 @@ const seedDatabase = async (req, res) => {
       posteId: posteEntretien.id,
       tacheId: tachePiscine.id,
     });
+
     await TaskPoste.create({
       posteId: posteEntretien.id,
       tacheId: tacheBoxe.id,
     });
+
     await TaskPoste.create({
       posteId: posteEntretien.id,
       tacheId: tacheEntretienGeneral.id,
     });
+
     await TaskPoste.create({
       posteId: posteEntretien.id,
       tacheId: tacheESJM.id,
     });
+
     await TaskPoste.create({
       posteId: posteAppariteur.id,
       tacheId: tacheAppariteur.id,
@@ -387,10 +353,9 @@ const seedDatabase = async (req, res) => {
       "samedi",
       "dimanche",
     ];
-    let idOccurrence = {};
 
     for (const journee of jours) {
-      let occ = await occurrence_de_tache.create({
+      await occurrence_de_tache.create({
         heureDebut: "19:00:00",
         heureFin: "20:00:00",
         journee,
@@ -398,9 +363,8 @@ const seedDatabase = async (req, res) => {
         tacheId: tachePiscine.id,
         taskPriorityId: taskPrioritiesId[1],
       });
-      if (!idOccurrence.tachePiscine_id) idOccurrence.tachePiscine_id = occ.id;
 
-      occ = await occurrence_de_tache.create({
+      await occurrence_de_tache.create({
         heureDebut: "17:00:00",
         heureFin: "18:00:00",
         journee,
@@ -408,10 +372,8 @@ const seedDatabase = async (req, res) => {
         tacheId: tacheEntretienGeneral.id,
         taskPriorityId: taskPrioritiesId[1],
       });
-      if (!idOccurrence.tacheEntretienGeneral_id)
-        idOccurrence.tacheEntretienGeneral_id = occ.id;
 
-      occ = await occurrence_de_tache.create({
+      await occurrence_de_tache.create({
         heureDebut: "06:15:00",
         heureFin: "22:00:00",
         journee,
@@ -419,10 +381,8 @@ const seedDatabase = async (req, res) => {
         tacheId: tacheAppariteur.id,
         taskPriorityId: taskPrioritiesId[1],
       });
-      if (!idOccurrence.tacheAppariteur_id)
-        idOccurrence.tacheAppariteur_id = occ.id;
 
-      occ = await occurrence_de_tache.create({
+      await occurrence_de_tache.create({
         heureDebut: "16:00:00",
         heureFin: "18:00:00",
         journee,
@@ -430,10 +390,11 @@ const seedDatabase = async (req, res) => {
         tacheId: tacheESJM.id,
         taskPriorityId: taskPrioritiesId[1],
       });
-      if (!idOccurrence.tacheESJM_id) idOccurrence.tacheESJM_id = occ.id;
     }
 
-    let occBoxe = await occurrence_de_tache.create({
+    // La tâche de boxe est prévue le mercredi.
+
+    await occurrence_de_tache.create({
       heureDebut: "17:00:00",
       heureFin: "18:00:00",
       journee: "mercredi",
@@ -441,306 +402,51 @@ const seedDatabase = async (req, res) => {
       tacheId: tacheBoxe.id,
       taskPriorityId: taskPrioritiesId[1],
     });
-    idOccurrence.tacheBoxe_id = occBoxe.id;
 
-    const st1 = await sous_tache.create({
+    await sous_tache.create({
       tacheId: tachePiscine.id,
       titre: "Back wash",
       description: "Effectuer le back wash selon la procédure.",
     });
-    const st2 = await sous_tache.create({
+
+    await sous_tache.create({
       tacheId: tachePiscine.id,
       titre: "Nettoyer les vestiaires",
       description: "Nettoyer les vestiaires de la piscine.",
     });
-    const st3 = await sous_tache.create({
+
+    await sous_tache.create({
       tacheId: tacheBoxe.id,
       titre: "Nettoyer les bandages",
       description: "Nettoyer/ranger les bandages selon la procédure.",
     });
-    const st4 = await sous_tache.create({
+
+    await sous_tache.create({
       tacheId: tacheEntretienGeneral.id,
       titre: "Balayer le plancher",
       description: "Balayer les planchers des locaux assignés.",
     });
-    const st5 = await sous_tache.create({
+
+    await sous_tache.create({
       tacheId: tacheEntretienGeneral.id,
       titre: "Laver le plancher",
       description: "Laver les planchers.",
     });
-    const st6 = await sous_tache.create({
+
+    await sous_tache.create({
       tacheId: tacheEntretienGeneral.id,
       titre: "Vider les poubelles",
       description: "Vider et remplacer les sacs.",
     });
 
-    const creerAffectation = async (
-      compte,
-      tache,
-      occurrenceId,
-      commentaire,
-      sousTaches = [],
-    ) => addToWorkDay(compte, tache, occurrenceId, commentaire, sousTaches);
-
-    if (comptes["Romain"]) {
-      await creerAffectation(
-        comptes["Romain"],
-        tachePiscine,
-        idOccurrence.tachePiscine_id,
-        null,
-        [st1, st2],
-      );
-
-      await creerAffectation(
-        comptes["Romain"],
-        tacheEntretienGeneral,
-        idOccurrence.tacheEntretienGeneral_id,
-        null,
-        [st4, st5, st6],
-      );
-
-      await creerAffectation(
-        comptes["Romain"],
-        tacheAppariteur,
-        idOccurrence.tacheAppariteur_id,
-        null,
-      );
-    }
-
-    if (comptes["Clara"]) {
-      await creerAffectation(
-        comptes["Clara"],
-        tacheBoxe,
-        idOccurrence.tacheBoxe_id,
-        null,
-        [st3],
-      );
-
-      await creerAffectation(
-        comptes["Clara"],
-        tachePiscine,
-        idOccurrence.tachePiscine_id,
-        null,
-        [st1, st2],
-      );
-
-      await creerAffectation(
-        comptes["Clara"],
-        tacheEntretienGeneral,
-        idOccurrence.tacheEntretienGeneral_id,
-        null,
-        [st4, st5, st6],
-      );
-
-      await creerAffectation(
-        comptes["Clara"],
-        tacheESJM,
-        idOccurrence.tacheESJM_id,
-        null,
-      );
-    }
-
-    if (comptes["Zoé"]) {
-      await creerAffectation(
-        comptes["Zoé"],
-        tacheEntretienGeneral,
-        idOccurrence.tacheEntretienGeneral_id,
-        null,
-        [st4, st5],
-      );
-
-      await creerAffectation(
-        comptes["Zoé"],
-        tacheESJM,
-        idOccurrence.tacheESJM_id,
-        null,
-      );
-    }
-
-    if (comptes["Mathieu"]) {
-      await creerAffectation(
-        comptes["Mathieu"],
-        tacheAppariteur,
-        idOccurrence.tacheAppariteur_id,
-        null,
-      );
-    }
-
-    if (comptes["Naomi"]) {
-      await creerAffectation(
-        comptes["Naomi"],
-        tacheAppariteur,
-        idOccurrence.tacheAppariteur_id,
-        null,
-      );
-    }
-
-    if (comptes["Brahim"]) {
-      await creerAffectation(
-        comptes["Brahim"],
-        tacheAppariteur,
-        idOccurrence.tacheAppariteur_id,
-        null,
-      );
-    }
-
-    if (comptes["Sheng Ming"]) {
-      await creerAffectation(
-        comptes["Sheng Ming"],
-        tacheAppariteur,
-        idOccurrence.tacheAppariteur_id,
-        null,
-      );
-    }
-
-    if (comptes["Philipe"]) {
-      await creerAffectation(
-        comptes["Philipe"],
-        tachePiscine,
-        idOccurrence.tachePiscine_id,
-        null,
-        [st1, st2],
-      );
-
-      await creerAffectation(
-        comptes["Philipe"],
-        tacheBoxe,
-        idOccurrence.tacheBoxe_id,
-        null,
-        [st3],
-      );
-
-      await creerAffectation(
-        comptes["Philipe"],
-        tacheEntretienGeneral,
-        idOccurrence.tacheEntretienGeneral_id,
-        null,
-        [st4, st5, st6],
-      );
-
-      await creerAffectation(
-        comptes["Philipe"],
-        tacheESJM,
-        idOccurrence.tacheESJM_id,
-        null,
-      );
-    }
-
-    if (comptes["Shelby"]) {
-      await creerAffectation(
-        comptes["Shelby"],
-        tachePiscine,
-        idOccurrence.tachePiscine_id,
-        null,
-        [st1, st2],
-      );
-
-      await creerAffectation(
-        comptes["Shelby"],
-        tacheBoxe,
-        idOccurrence.tacheBoxe_id,
-        null,
-        [st3],
-      );
-
-      await creerAffectation(
-        comptes["Shelby"],
-        tacheEntretienGeneral,
-        idOccurrence.tacheEntretienGeneral_id,
-        null,
-        [st4, st5, st6],
-      );
-
-      await creerAffectation(
-        comptes["Shelby"],
-        tacheESJM,
-        idOccurrence.tacheESJM_id,
-        null,
-      );
-    }
-
-    if (comptes["Audrée"]) {
-      await creerAffectation(
-        comptes["Audrée"],
-        tachePiscine,
-        idOccurrence.tachePiscine_id,
-        null,
-        [st1, st2],
-      );
-
-      await creerAffectation(
-        comptes["Audrée"],
-        tacheBoxe,
-        idOccurrence.tacheBoxe_id,
-        null,
-        [st3],
-      );
-
-      await creerAffectation(
-        comptes["Audrée"],
-        tacheEntretienGeneral,
-        idOccurrence.tacheEntretienGeneral_id,
-        null,
-        [st4, st5, st6],
-      );
-
-      await creerAffectation(
-        comptes["Audrée"],
-        tacheESJM,
-        idOccurrence.tacheESJM_id,
-        null,
-      );
-    }
-
-    if (comptes["Léon"]) {
-      await creerAffectation(
-        comptes["Léon"],
-        tacheESJM,
-        idOccurrence.tacheESJM_id,
-        null,
-      );
-    }
-
-    if (comptes["Mónica"]) {
-      await creerAffectation(
-        comptes["Mónica"],
-        tachePiscine,
-        idOccurrence.tachePiscine_id,
-        null,
-        [st1, st2],
-      );
-
-      await creerAffectation(
-        comptes["Mónica"],
-        tacheBoxe,
-        idOccurrence.tacheBoxe_id,
-        null,
-        [st3],
-      );
-
-      await creerAffectation(
-        comptes["Mónica"],
-        tacheEntretienGeneral,
-        idOccurrence.tacheEntretienGeneral_id,
-        null,
-        [st4, st5, st6],
-      );
-
-      await creerAffectation(
-        comptes["Mónica"],
-        tacheESJM,
-        idOccurrence.tacheESJM_id,
-        null,
-      );
-    }
-
     res.status(200).json({
       message: "La base de données a été initialisée avec succès.",
     });
   } catch (e) {
-    res
-      .status(500)
-      .json({ error: "Internal Server Error", message: e.message });
+    res.status(500).json({
+      error: "Internal Server Error",
+      message: e.message,
+    });
   }
 };
 

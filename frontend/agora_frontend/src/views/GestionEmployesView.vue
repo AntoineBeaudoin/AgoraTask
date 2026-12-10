@@ -198,7 +198,7 @@
               <td>
                 <div class="inline-controls">
                   <select v-model="pendingRoles[user.id]" class="control control--compact"
-                    :disabled="user.IsArchived || authStore.isConnectedUser(user.courriel) || savingUsers[user.id]">
+                    :disabled="user.IsArchived || authStore.isConnectedUser(user.courriel) || savingUsers[user.id]" @change="changerRole(user)">
                     <option value="administrateur">Administrateur</option>
                     <option value="coordonnateur">Coordonnateur</option>
                     <option value="personnel_de_terrain">Personnel de terrain</option>
@@ -211,7 +211,7 @@
                   <select
                     v-if="user.role === 'personnel_de_terrain' || pendingRoles[user.id] === 'personnel_de_terrain'"
                     v-model="pendingPostes[user.id]" class="control control--compact"
-                    :disabled="user.IsArchived || savingUsers[user.id]">
+                    :disabled="user.IsArchived || savingUsers[user.id]" @change="changerPoste(user)">
                     <option value="">Aucun Poste</option>
 
                     <option v-for="poste in displayedPostes" :key="poste.id" :value="String(poste.id)">
@@ -249,6 +249,20 @@
                 </button>
               </td>
             </tr>
+            <tr v-if="user.role === 'personnel_de_terrain' && !user.IsArchived" class="activity-table-row">
+              <td colspan="8">
+                <div class="activity-strip">
+                  <strong>Journées d'activité :</strong>
+                  <label v-for="jour in JOURS_ACTIVITE" :key="jour" class="activity-day">
+                    <input type="checkbox"
+                      :checked="Boolean(planningStore.activites.value?.[Number(user.id)]?.[jour])"
+                      :disabled="Boolean(savingUsers[user.id])"
+                      @change="changerJour(user, jour, $event)" />
+                    <span>{{ jour.slice(0, 3).charAt(0).toUpperCase() + jour.slice(1, 3) }}</span>
+                  </label>
+                </div>
+              </td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -258,15 +272,16 @@
 <script setup>
 import { ref } from 'vue'
 import { onMounted, reactive } from 'vue'
-import { apiFetch } from '../utils/api.js'
 import { useModalStore } from '@/stores/modalStore.js'
 import EditPasswordModal from '@/components/users/EditPasswordModal.vue'
 import { useAuthStore } from '@/stores/auth.js'
 import { usePosteStore } from '@/stores/posteStore.js'
+import { JOURS_ACTIVITE, joursVides, useEmployeePlanningStore } from '@/stores/employeePlanningStore.js'
 
 const modalStore = useModalStore()
 const authStore = useAuthStore()
 const posteStore = usePosteStore()
+const planningStore = useEmployeePlanningStore()
 
 let displayTitle = ref('Employés actifs')
 let displayedRole = ref('personnel_de_terrain')
@@ -317,13 +332,11 @@ async function LoadUsers() {
   displayTitle.value = 'Employés actifs'
 
   try {
-    const data = await apiFetch('/users?archived=false', {
-      method: 'GET'
-    })
+    const data = await planningStore.listerComptes(false)
 
-    loadedUsers.value = data.data.users
+    loadedUsers.value = data
 
-    await LoadEmployeePostes(loadedUsers.value)
+    await Promise.all([LoadEmployeePostes(loadedUsers.value), planningStore.chargerActivites()])
 
     ApplyRoleFilter()
   } catch (error) {
@@ -335,13 +348,11 @@ async function ArchivedUsers() {
   displayTitle.value = 'Employés archivés'
 
   try {
-    const data = await apiFetch('/users?archived=true', {
-      method: 'GET'
-    })
+    const data = await planningStore.listerComptes(true)
 
-    loadedUsers.value = data.data.users
+    loadedUsers.value = data
 
-    await LoadEmployeePostes(loadedUsers.value)
+    await Promise.all([LoadEmployeePostes(loadedUsers.value), planningStore.chargerActivites()])
 
     ApplyRoleFilter()
   } catch (error) {
@@ -353,13 +364,11 @@ async function allUsers() {
   displayTitle.value = 'Tous les employés'
 
   try {
-    const data = await apiFetch('/users', {
-      method: 'GET'
-    })
+    const data = await planningStore.listerComptes(null)
 
-    loadedUsers.value = data.data.users
+    loadedUsers.value = data
 
-    await LoadEmployeePostes(loadedUsers.value)
+    await Promise.all([LoadEmployeePostes(loadedUsers.value), planningStore.chargerActivites()])
 
     ApplyRoleFilter()
   } catch (error) {
@@ -368,84 +377,63 @@ async function allUsers() {
 }
 
 
-function hasPendingChanges(user) {
-  const roleChanged = pendingRoles.value[user.id] !== user.role
-
-  const currentPosteId =
-    user.posteId == null ? '' : String(user.posteId)
-
-  const posteChanged =
-    pendingPostes.value[user.id] !== currentPosteId
-
-  return roleChanged || posteChanged
+// Chaque sélecteur déclenche une seule mutation ; on restaure la valeur en cas d'échec.
+async function changerRole(user) {
+  const id = Number(user.id)
+  const role = pendingRoles.value[id]
+  if (role === user.role) return
+  savingUsers.value[id] = true
+  saveErrors.value[id] = ''
+  try {
+    const resultat = await planningStore.modifierProfil(id, { role })
+    user.role = resultat.role
+    user.posteId = resultat.posteId
+    pendingPostes.value[id] = resultat.posteId == null ? '' : String(resultat.posteId)
+    ApplyRoleFilter()
+  } catch (error) {
+    pendingRoles.value[id] = user.role
+    saveErrors.value[id] = error.message || 'Impossible de modifier le rôle.'
+  } finally {
+    savingUsers.value[id] = false
+  }
 }
 
-async function editUser(user) {
-  const userId = user.id
-
-  const newRole = pendingRoles.value[userId]
-  const newPosteId =
-    pendingPostes.value[userId] === ''
-      ? null
-      : Number(pendingPostes.value[userId])
-
-  const roleChanged = newRole !== user.role
-
-  const currentPosteId =
-    user.posteId == null ? '' : String(user.posteId)
-
-  const posteChanged =
-    pendingPostes.value[userId] !== currentPosteId
-
-  if (!roleChanged && !posteChanged) return
-
-  savingUsers.value[userId] = true
-  saveErrors.value[userId] = ''
-
+async function changerPoste(user) {
+  const id = Number(user.id)
+  const ancien = user.posteId == null ? '' : String(user.posteId)
+  const prochain = pendingPostes.value[id]
+  if (prochain === ancien) return
+  savingUsers.value[id] = true
+  saveErrors.value[id] = ''
   try {
-    if (roleChanged) {
-      const response = await apiFetch('/users/Edit_Role/', {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          userId,
-          newRole
-        })
-      })
-
-      if (response.status !== 200) {
-        throw new Error(response.message || `Erreur lors de la modification du rôle (${response.status}).`)
-      }
-      user.role = newRole
-    }
-
-    if (posteChanged) {
-      const success = await posteStore.assignPosteToEmployee(userId, newPosteId)
-
-      if (!success) {
-        throw new Error(
-          posteStore.lastErrorStatus
-            ? `Impossible de modifier le poste (HTTP ${posteStore.lastErrorStatus}).`
-            : "Impossible de modifier le poste de l'employé."
-        )
-      }
-
-      user.posteId = newPosteId
-    }
-
-    pendingRoles.value[userId] = user.role
-    pendingPostes.value[userId] = user.posteId == null ? '' : String(user.posteId)
-
+    const resultat = await planningStore.modifierProfil(id, {
+      posteId: prochain === '' ? null : Number(prochain),
+    })
+    user.posteId = resultat.posteId
+    pendingPostes.value[id] = resultat.posteId == null ? '' : String(resultat.posteId)
   } catch (error) {
-    console.error(
-      "Erreur lors de la modification de l'employé :", error
-    )
-
-    saveErrors.value[userId] = error.message || "Une erreur est survenue lors de l'enregistrement."
+    pendingPostes.value[id] = ancien
+    saveErrors.value[id] = error.message || 'Impossible de modifier le poste.'
   } finally {
-    savingUsers.value[userId] = false
+    savingUsers.value[id] = false
+  }
+}
+
+async function changerJour(user, jour, evenement) {
+  const valeur = evenement.target.checked
+  const id = Number(user.id)
+  if (savingUsers.value[id]) return
+  const precedent = { ...joursVides(), ...planningStore.activites.value[id] }
+  const prochain = { ...precedent, [jour]: valeur }
+  savingUsers.value[id] = true
+  saveErrors.value[id] = ''
+  try {
+    await planningStore.modifierActivite(id, prochain)
+  } catch (error) {
+    saveErrors.value[id] = error.message || "Impossible de modifier les journées d'activité."
+    evenement.target.checked = precedent[jour]
+  } finally {
+    savingUsers.value[id] = false
   }
 }
 
@@ -454,13 +442,7 @@ async function editPasswordUser(userId) {
 }
 
 async function archiveUser(userId, IsArchived) {
-  apiFetch('/users/Archive_User', {
-    method: 'PATCH',
-    body: JSON.stringify({
-      userId: userId,
-      IsArchived: IsArchived,
-    }),
-  })
+  planningStore.archiverCompte(userId, IsArchived)
     .then((data) => {
       console.log('Utilisateur archivé avec succès :', data)
       LoadUsers()
@@ -480,9 +462,7 @@ function ApplyRoleFilter() {
   }
 
   loadedUsers.value.forEach((user) => {
-    if (pendingRoles.value[user.id] === undefined) {
-      pendingRoles.value[user.id] = user.role
-    }
+    pendingRoles.value[user.id] = user.role
   })
 }
 
@@ -604,17 +584,7 @@ function createAccount() {
     return
   }
 
-  apiFetch('/account/register', {
-    method: 'POST',
-
-    body: JSON.stringify({
-      nom: newUser.value.nom,
-      prenom: newUser.value.prenom,
-      courriel: newUser.value.courriel,
-      mdp: newUser.value.mdp,
-      role: newUser.value.role,
-    }),
-  })
+  planningStore.creerCompte({ ...newUser.value })
     .then((data) => {
       if (data.status !== 201) {
         createErrors.general =
