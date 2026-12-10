@@ -158,7 +158,7 @@
       </div>
 
       <div v-else class="table-scroll">
-        <table class="data-table">
+        <table class="data-table data-table--wide">
           <thead>
             <tr>
               <th>Nom</th>
@@ -189,7 +189,7 @@
 
               <td>
                 <div class="inline-controls">
-                   <button class="btn btn-success rounded-5 btn btn-success btn-sm" @click="editPasswordUser(user.id)">
+                   <button class="btn btn-success btn-sm" @click="editPasswordUser(user.id)">
                     Modifier le mot de passe
                   </button>
                 </div>
