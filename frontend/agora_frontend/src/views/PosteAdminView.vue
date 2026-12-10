@@ -13,14 +13,14 @@
     <PosteModal @saved="reloadPostes"/>
 
     <div class="filter-tabs">
-      <button class="filter-tab" :class="{ active: displayTitle === 'Postes actifs' }" @click="loadPostes">
+      <button class="filter-tab" :class="{ 'is-active': displayTitle === 'Postes actifs' }" @click="loadPostes">
         Postes actifs
       </button>
-      <button class="filter-tab" :class="{ active: displayTitle === 'Postes archivés' }"
+      <button class="filter-tab" :class="{ 'is-active': displayTitle === 'Postes archivés' }"
         @click="loadArchivedPostes">
         Postes archivés
       </button>
-      <button class="filter-tab" :class="{ active: displayTitle === 'Tous les postes' }" @click="loadAllPostes">
+      <button class="filter-tab" :class="{ 'is-active': displayTitle === 'Tous les postes' }" @click="loadAllPostes">
         Tous les postes
       </button>
     </div>
