@@ -1,7 +1,7 @@
 <template>
-  <main class="historique-page">
+  <main class="page">
     <section class="page-header">
-      <div>
+      <div class="page-header__text">
         <h1>Historique des tâches</h1>
 
         <p>
@@ -10,8 +10,8 @@
         </p>
       </div>
 
-      <div class="date-actions">
-        <div class="date-field">
+      <div class="page-header__actions">
+        <div class="form-field">
           <label for="dateHistorique"> Date </label>
 
           <input id="dateHistorique" v-model="dateHistorique" type="date" />
@@ -19,27 +19,25 @@
       </div>
     </section>
 
-    <section class="split">
+    <section class="split split--tall">
       <div class="panel panel--padded">
-        <div class="section-entete">
-          <div>
-            <h2>Employés en service</h2>
+        <div class="section-heading">
+          <h2>Employés en service</h2>
 
-            <span> {{ EmployeEnService.length }} employé(s) </span>
-          </div>
+          <p>{{ EmployeEnService.length }} employé(s)</p>
         </div>
 
         <div v-if="EmployeEnService.length === 0" class="empty-state">
           Aucun employé en service pour cette journée.
         </div>
 
-        <div v-else class="liste-employes">
+        <div v-else class="stack">
           <button
             v-for="employe in EmployeEnService"
             :key="employe.id"
-            class="carte-employe"
+            class="select-row"
             :class="{
-              selectionne: employeSelectionne?.id === employe.id,
+              'is-selected': employeSelectionne?.id === employe.id,
             }"
             @click="selectionnerEmploye(employe)"
           >
@@ -48,7 +46,7 @@
               {{ employe.nom?.charAt(0) }}
             </div>
 
-            <div class="infos-employe">
+            <div class="select-row__body">
               <strong>
                 {{ employe.prenom }}
                 {{ employe.nom }}
@@ -59,20 +57,22 @@
               </span>
             </div>
             <span
-              class="status-badge status-badge--warning ms-auto me-2"
-              :class="{ complete: !aDesTachesNonTerminees(employe) }"
+              class="status-badge ms-auto me-2"
+              :class="
+                aDesTachesNonTerminees(employe) ? 'status-badge--warning' : 'status-badge--success'
+              "
             >
               {{ aDesTachesNonTerminees(employe) ? 'Non terminée' : 'Terminée' }}
             </span>
 
-            <span class="fleche"> › </span>
+            <span class="select-row__chevron"> › </span>
           </button>
         </div>
       </div>
 
       <div class="panel panel--padded">
         <div v-if="!employeSelectionne" class="empty-state empty-state--tall">
-          <div class="icone-selection">☷</div>
+          <div>☷</div>
 
           <h2>Sélectionnez un employé</h2>
 
@@ -83,7 +83,7 @@
         </div>
 
         <template v-else>
-          <div class="employe-selectionne-entete">
+          <div class="profile-header">
             <div class="avatar avatar--lg">
               {{ employeSelectionne.prenom?.charAt(0) }}
               {{ employeSelectionne.nom?.charAt(0) }}
@@ -109,7 +109,7 @@
             Aucune tâche trouvée pour cet employé pour cette journée.
           </div>
 
-          <div v-else class="liste-taches">
+          <div v-else class="stack">
             <div class="d-flex justify-content-between align-items-center mb-3">
               <span class="text-secondary">
                 Tâche {{ indexTache + 1 }} / {{ EmployeTaches.length }}
@@ -139,30 +139,28 @@
             <article
               v-for="tache in EmployeTaches.slice(indexTache, indexTache + 1)"
               :key="tache.id"
-              class="carte-tache"
+              class="task-card"
             >
-              <div class="tache-entete">
+              <div class="task-card__header">
                 <div>
                   <h3>
                     {{ tache.occurrence_de_tache?.task?.title }}
                   </h3>
 
-                  <span v-if="tache.occurrence_de_tache?.task?.room" class="local-tache">
+                  <span v-if="tache.occurrence_de_tache?.task?.room" class="muted">
                     {{ tache.occurrence_de_tache.task.room }}
                   </span>
                 </div>
 
                 <span
-                  class="status-badge status-badge--warning"
-                  :class="{
-                    complete: tache.isCompleted,
-                  }"
+                  class="status-badge"
+                  :class="tache.isCompleted ? 'status-badge--success' : 'status-badge--warning'"
                 >
                   {{ tache.isCompleted ? 'Terminée' : 'Non terminée' }}
                 </span>
               </div>
 
-              <div class="infos-tache">
+              <div class="task-card__meta">
                 <span>
                   {{ tache.occurrence_de_tache?.heureDebut }}
 
@@ -177,11 +175,11 @@
                 </span>
               </div>
 
-              <p v-if="tache.occurrence_de_tache?.task?.description" class="description-tache">
+              <p v-if="tache.occurrence_de_tache?.task?.description" class="muted">
                 {{ tache.occurrence_de_tache.task.description }}
               </p>
 
-              <div v-if="tache.commentaire" class="commentaire-tache">
+              <div v-if="tache.commentaire" class="note">
                 <span> Commentaire </span>
 
                 <p>
@@ -189,27 +187,27 @@
                 </p>
               </div>
 
-              <div class="bloc-sous-taches">
+              <div class="task-card__section">
                 <h4>Sous-tâches</h4>
 
                 <div
                   v-if="!tache.sous_taches || tache.sous_taches.length === 0"
-                  class="aucune-sous-tache"
+                  class="muted"
                 >
                   Aucune sous-tâche.
                 </div>
 
-                <div v-for="sousTache in tache.sous_taches" :key="sousTache.id" class="sous-tache">
+                <div v-for="sousTache in tache.sous_taches" :key="sousTache.id" class="checklist__item">
                   <div
-                    class="etat-sous-tache"
+                    class="checklist__mark"
                     :class="{
-                      complete: sousTache.SousTachesAFaire?.isCompleted,
+                      'is-done': sousTache.SousTachesAFaire?.isCompleted,
                     }"
                   >
                     {{ sousTache.SousTachesAFaire?.isCompleted ? '✓' : '' }}
                   </div>
 
-                  <div class="contenu-sous-tache">
+                  <div class="checklist__body">
                     <strong>
                       {{ sousTache.titre }}
                     </strong>
@@ -220,7 +218,7 @@
 
                     <div
                       v-if="sousTache.SousTachesAFaire?.commentaire"
-                      class="commentaire-sous-tache"
+                      class="note"
                     >
                       {{ sousTache.SousTachesAFaire.commentaire }}
                     </div>
