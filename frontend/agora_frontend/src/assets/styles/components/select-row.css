@@ -33,3 +33,56 @@
   font-size: 1.6rem;
   color: var(--color-ink-muted);
 }
+
+.select-row--composite {
+  cursor: default;
+}
+
+.select-row__button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 130px;
+  padding: 2px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.select-row__body strong {
+  font-size: var(--font-size-md);
+}
+
+.select-row__body > span {
+  font-size: var(--font-size-xs);
+}
+
+.select-row__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.select-row__field label {
+  color: var(--color-ink-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+}
+
+@media (max-width: 620px) {
+  .select-row--composite {
+    flex-wrap: wrap;
+  }
+
+  .select-row__field {
+    flex: 1;
+  }
+
+  .select-row__field .control--compact {
+    width: 100%;
+  }
+}

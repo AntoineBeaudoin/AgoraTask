@@ -46,6 +46,19 @@
   border-bottom: 0;
 }
 
+.data-table tbody tr.data-table__row--grouped td {
+  border-bottom: 0;
+}
+
+.data-table .data-table__subrow td {
+  padding-top: 0;
+}
+
+.data-table tbody tr.data-table__row--grouped:hover + .data-table__subrow,
+.data-table tbody tr.data-table__row--grouped:has(+ .data-table__subrow:hover) {
+  background: var(--color-surface-sunken);
+}
+
 .data-table__primary {
   font-weight: 700;
 }

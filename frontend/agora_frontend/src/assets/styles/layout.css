@@ -47,6 +47,10 @@
   align-items: start;
 }
 
+.split--stretch {
+  align-items: stretch;
+}
+
 .stack {
   display: flex;
   flex-direction: column;
@@ -96,4 +100,8 @@
   .page-header__actions .btn {
     width: 100%;
   }
+}
+
+.text-pre-wrap {
+  white-space: pre-wrap;
 }

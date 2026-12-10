@@ -33,6 +33,21 @@
   --bs-btn-border-radius: var(--radius-control);
 }
 
+.btn-link {
+  --bs-btn-color: var(--color-accent);
+  --bs-btn-hover-color: var(--color-accent-hover);
+  --bs-btn-active-color: var(--color-accent-hover);
+  --bs-btn-disabled-color: var(--color-ink-muted);
+  --bs-btn-padding-x: 0.125rem;
+  --bs-btn-padding-y: 0.125rem;
+  --bs-btn-font-weight: 600;
+  text-decoration: none;
+}
+
+.btn-link:hover {
+  text-decoration: underline;
+}
+
 .btn-primary,
 .btn-dark {
   --bs-btn-bg: var(--color-action);
@@ -158,4 +173,27 @@
 .form-check-input:checked {
   background-color: var(--color-accent);
   border-color: var(--color-accent);
+}
+
+.progress {
+  --bs-progress-height: 12px;
+  --bs-progress-bg: var(--color-neutral-soft);
+  --bs-progress-bar-bg: var(--color-accent);
+  --bs-progress-border-radius: var(--radius-pill);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .progress-bar {
+    transition: width 0.2s ease;
+  }
+}
+
+.progress--lg {
+  --bs-progress-height: 20px;
+  --bs-progress-font-size: var(--font-size-xs);
+}
+
+.visually-hidden:focus-visible + .btn {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }

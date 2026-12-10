@@ -28,6 +28,7 @@
   --color-accent-soft: #d1e7dd;
   --color-accent-ink: #0f5132;
   --color-accent-wash: #f0fff5;
+  --color-accent-border: #b2dfc6;
   --color-accent-ring: rgba(25, 135, 84, 0.25);
   --color-on-accent: #ffffff;
 
@@ -43,6 +44,8 @@
 
   /* États neutres et avertissement */
   --color-warning-soft: #fff3cd;
+  --color-warning-border: #ffe69c;
+  --color-warning-ink: #765b1d;
   --color-neutral-soft: #e9ecef;
   --color-neutral-ink: #495057;
 

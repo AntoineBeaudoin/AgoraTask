@@ -11,6 +11,7 @@
 
 @import './styles/components/panel.css';
 @import './styles/components/data-table.css';
+@import './styles/components/activity-strip.css';
 @import './styles/components/filter.css';
 @import './styles/components/status-badge.css';
 @import './styles/components/dialog.css';
@@ -22,6 +23,12 @@
 @import './styles/components/task-card.css';
 @import './styles/components/checklist.css';
 @import './styles/components/task-modal.css';
+@import './styles/components/notice.css';
+@import './styles/components/metric.css';
+@import './styles/components/choice-card.css';
+@import './styles/components/summary-strip.css';
+@import './styles/components/week-nav.css';
+@import './styles/components/photo-grid.css';
 
 
 @import './styles/print.css';

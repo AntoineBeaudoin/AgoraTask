@@ -14,7 +14,8 @@
   grid-column: 1 / -1;
 }
 
-.form-field label {
+.form-field label,
+.form-field__label {
   color: var(--color-text);
   font-size: var(--font-size-sm);
   font-weight: 600;
@@ -107,6 +108,12 @@
   border-color: var(--color-accent-soft);
   background: var(--color-accent-soft);
   color: var(--color-accent-ink);
+}
+
+.form-alert--warning {
+  border-color: var(--color-warning-border);
+  background: var(--color-warning-soft);
+  color: var(--color-warning-ink);
 }
 
 .form-actions {

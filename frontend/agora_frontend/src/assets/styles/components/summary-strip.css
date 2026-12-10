@@ -1,0 +1,48 @@
+/* Bande de chiffres clés (ex. résumé des assignations). */
+.summary-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  margin-bottom: var(--space-5);
+  padding: 16px 20px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-dialog);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-panel);
+}
+
+.summary-strip__item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 120px;
+}
+
+.summary-strip__item > span {
+  color: var(--color-ink-muted);
+  font-size: var(--font-size-xs);
+}
+
+.summary-strip__item strong {
+  font-size: 1.45rem;
+}
+
+.summary-strip__item small {
+  color: var(--color-ink-muted);
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+.summary-strip__item--end {
+  margin-left: auto;
+}
+
+.summary-strip__item--end strong {
+  font-size: 1.1rem;
+}
+
+@media (max-width: 580px) {
+  .summary-strip__item--end {
+    margin-left: 0;
+  }
+}

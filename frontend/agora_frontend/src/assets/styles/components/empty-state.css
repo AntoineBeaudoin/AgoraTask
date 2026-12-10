@@ -20,3 +20,15 @@
 .empty-state--tall {
   padding-top: 150px;
 }
+
+.empty-state__icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto var(--space-2);
+  border-radius: 13px;
+  background: var(--color-surface-hover);
+  color: var(--color-ink-muted);
+  font-size: 1.6rem;
+}

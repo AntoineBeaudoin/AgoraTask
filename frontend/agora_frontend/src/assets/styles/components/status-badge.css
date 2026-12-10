@@ -16,7 +16,7 @@
 
 .status-badge--warning {
   background: var(--color-warning-soft);
-  color: var(--color-ink);
+  color: var(--color-warning-ink);
 }
 
 .status-badge--danger {
