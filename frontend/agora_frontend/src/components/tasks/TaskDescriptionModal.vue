@@ -2,7 +2,7 @@
   <Teleport to="body">
     <div
       v-if="modalStore.taskDescriptionModalOpen"
-      class="modal fade p-5 bd-example-modal-lg"
+      class="modal fade p-2 p-md-5 bd-example-modal-lg"
       @click.self="close"
       id="taskModal"
       tabindex="-1"
@@ -21,16 +21,16 @@
             ></button>
           </div>
           <h3 class="fs-5 mb-3 text-primary">Informations de la tâche</h3>
-          <h4>{{ task.title }}</h4>
+          <h4 class="text-break">{{ task.title }}</h4>
           <p>Local: {{ task.room }}</p>
           <p v-if="task.priority?.task_priority">
             <strong>Priorité globale:</strong> {{ task.priority.task_priority }}
           </p>
           <h4>Description:</h4>
-          <p>{{ task.description }}</p>
+          <p class="text-break">{{ task.description }}</p>
           <div v-if="(task.images ?? []).length !== 0" class="mb-3">
             <h3 class="fs-5 mb-2 text-primary">Images</h3>
-            <div class="d-flex">
+            <div class="d-flex flex-wrap row-gap-1">
               <div v-for="file in task.images" :key="file.id" class="position-relative">
                 <img
                   class="imgIconDisplay rounded border me-1"
@@ -46,7 +46,7 @@
           <div v-if="sortedOccurrences.length > 0">
             <h3 class="fs-5 text-primary m-0">Horaires</h3>
             <p class="text-muted small mb-3">Fréquence et occurrences de la tâche.</p>
-            <div class="d-flex gap-2 mb-3">
+            <div class="d-flex flex-wrap gap-2 mb-3">
               <button
                 type="button"
                 class="btn btn-outline-primary"
@@ -66,7 +66,7 @@
               <div
                 v-for="(occ, index) in sortedOccurrences"
                 :key="index"
-                class="card card-body bg-light m-3 mt-0 position-relative p-3 col-md-5"
+                class="card card-body bg-light mx-0 mx-md-3 mb-3 mt-0 position-relative p-3 col-md-5"
               >
                 <div class="row">
                   <div class="col-sm-6">

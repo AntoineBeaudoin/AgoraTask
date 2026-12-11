@@ -2,7 +2,7 @@
   <Teleport to="body">
     <div
       v-if="modalStore.taskModalOpen"
-      class="modal fade p-5 bd-example-modal-lg"
+      class="modal fade p-2 p-md-5 bd-example-modal-lg"
       @click.self="close"
       id="taskModal"
       tabindex="-1"
@@ -175,7 +175,7 @@
                   </button>
                 </div>
 
-                <div class="d-flex justify-content-between align-items-center mb-2">
+                <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2">
                   <h3 class="fs-5 text-primary m-0">Documents PDF</h3>
                   <button
                     id="addPdfFileBtn"
@@ -236,7 +236,7 @@
 
               <div class="col-lg-6">
                 <div id="occurrencesSection">
-                  <div class="d-flex justify-content-between align-items-center mb-2">
+                  <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2">
                     <h3 class="fs-5 text-primary m-0">2. Horaires & Fréquence (Occurrences)</h3>
                     <button
                       id="addOccurrenceBtn"
@@ -338,7 +338,7 @@
                   </div>
                 </div>
 
-                <div class="d-flex justify-content-between align-items-center mb-2 mt-4">
+                <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2 mt-4">
                   <h3 class="fs-5 text-primary m-0">3. Sous-tâches</h3>
                   <button type="button" class="btn btn-sm btn-outline-success" @click="addSubTask">
                     + Ajouter une sous-tâche
@@ -380,7 +380,7 @@
                   </div>
                 </div>
 
-                <div class="d-flex justify-content-between align-items-center mb-2 mt-4">
+                <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2 mt-4">
                   <h3 class="fs-5 text-primary m-0">4. Liens externes</h3>
                   <button
                     id="addExternalLinkBtn"

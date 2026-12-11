@@ -1,6 +1,6 @@
 <template>
   <Teleport to="body">
-    <div v-if="modalStore.taskPriorityModalOpen" class="modal fade p-5 bd-example-modal-lg" @click.self="close"
+    <div v-if="modalStore.taskPriorityModalOpen" class="modal fade p-2 p-md-5 bd-example-modal-lg" @click.self="close"
       id="taskPriorityModal" tabindex="-1" role="dialog" aria-labelledby="taskPriorityModalLabel" aria-hidden="true">
       <div class="modal-dialog modal-lg">
         <div class="modal-content mt-3 ps-3 pe-3">
@@ -41,7 +41,7 @@
                     Le poids de la priorité doit être un nombre entier valide.
                   </div>
                 </div>
-                <div class="d-flex gap-2">
+                <div class="d-flex flex-wrap gap-2">
                   <button id="submitPriorityBtn" type="submit" class="btn btn-success">
                     {{ isEditing ? 'Modifier' : 'Ajouter' }}
                   </button>
@@ -57,7 +57,7 @@
                   Aucune priorité définie.
                 </div>
                 <div v-for="priority in sortedPriorities" :key="priority.id" class="card card-body bg-light mb-2 p-3">
-                  <div class="d-flex justify-content-between align-items-center">
+                  <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
                     <div>
                       <strong class="d-block">{{ priority.task_priority }}</strong>
                       <span class="text-muted small">Poids : {{ priority.weigth ?? 0 }}</span>
