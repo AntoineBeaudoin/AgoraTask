@@ -2,6 +2,7 @@
 import { describe, expect, test, vi, beforeEach, afterEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { nextTick, reactive } from 'vue'
+import { todayString, addDays } from '@/utils/dateHelpers'
 import EmployeView from '@/views/EmployeView.vue'
 import { useTaskStore } from '@/stores/taskStore.js'
 import { useModalStore } from '@/stores/modalStore.js'
@@ -57,6 +58,55 @@ function createAssignedTask() {
   }
 }
 
+function configureDaySwitchingMock(taskStore) {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date(2026, 11, 2, 12))
+
+  const today = todayString()
+  const tomorrow = addDays(today, 1)
+
+  const savedDays = {
+    [today]: {
+      taskCompleted: true,
+      subTaskCompleted: true,
+      taskComment: 'Inspection terminée',
+      dailyComment: 'Tout est en ordre',
+    },
+  }
+
+  let activeDate = today
+
+  taskStore.workDayId = 1
+
+  taskStore.saveProgress.mockImplementation(async () => {
+    savedDays[activeDate] = {
+      taskCompleted: taskStore.myTasks[0].isCompleted,
+      subTaskCompleted: taskStore.myTasks[0].sousTaches[0].isCompleted,
+      taskComment: taskStore.myTasks[0].commentaire,
+      dailyComment: taskStore.dailyComment,
+    }
+
+    return true
+  })
+
+  taskStore.loadEmployeeInterface.mockImplementation(async (date) => {
+    activeDate = date
+
+    const saved = savedDays[date]
+
+    taskStore.myTasks[0].isCompleted = saved?.taskCompleted ?? false
+    taskStore.myTasks[0].sousTaches[0].isCompleted =
+      saved?.subTaskCompleted ?? false
+    taskStore.myTasks[0].commentaire = saved?.taskComment ?? ''
+    taskStore.dailyComment = saved?.dailyComment ?? ''
+
+    taskStore.workDayId = date === today ? 1 : 2
+    taskStore.isDaySubmitted = false
+  })
+
+  return { today, tomorrow, savedDays }
+}
+
 function mockSubmissionValidation(store) {
   store.validateSubmission.mockImplementation(() => {
     for (const task of store.myTasks) {
@@ -79,6 +129,22 @@ function mockSubmissionValidation(store) {
 
     return { valid: true, message: '' }
   })
+}
+
+function getSundayOfCurrentWeek(dateString) {
+  const [year, month, day] = dateString.split('-').map(Number)
+  const date = new Date(year, month - 1, day)
+
+  const daysUntilSunday = (7 - date.getDay()) % 7
+
+  return addDays(dateString, daysUntilSunday)
+}
+
+function getFutureDate() {
+  const tomorrow = addDays(todayString(), 1)
+  const sunday = getSundayOfCurrentWeek(todayString())
+
+  return tomorrow <= sunday ? tomorrow : null
 }
 
 describe('EmployeView.vue', () => {
@@ -134,6 +200,7 @@ describe('EmployeView.vue', () => {
 
     useAuthStore.mockReturnValue({
       getEmail: vi.fn(() => 'employe@example.com'),
+      getFullName: vi.fn(() => 'Lorem Ipsum')
     })
 
     window.print = vi.fn()
@@ -160,6 +227,8 @@ describe('EmployeView.vue', () => {
 
     document.body.innerHTML = ''
 
+    vi.useRealTimers()
+
     vi.restoreAllMocks()
     vi.clearAllMocks()
   })
@@ -168,7 +237,7 @@ describe('EmployeView.vue', () => {
     const wrapper = createWrapper()
     await nextTick()
 
-    expect(wrapper.text()).toContain('employe@example.com')
+    expect(wrapper.text()).toContain('Lorem Ipsum')
     expect(wrapper.text()).toContain('Inspection sécurité')
     expect(wrapper.text()).toContain('08:00')
     expect(wrapper.text()).toContain('09:00')
@@ -294,14 +363,14 @@ describe('EmployeView.vue', () => {
 
     await taskCheckbox.setValue(false)
 
-    await subCheckbox.setValue(false)
+    await subCheckbox.setValue(true)
 
     expect(taskStore.saveProgress).toHaveBeenCalledTimes(3)
 
     expect(savedStates).toEqual([
       { taskCompleted: true, subTaskCompleted: true },
-      { taskCompleted: false, subTaskCompleted: true },
       { taskCompleted: false, subTaskCompleted: false },
+      { taskCompleted: true, subTaskCompleted: true },
     ])
   })
 
@@ -491,4 +560,284 @@ describe('EmployeView.vue', () => {
     expect(taskStore.saveProgress).toHaveBeenCalledTimes(1)
   })
 
+  test('affiche un état intermédiaire lorsque seulement certaines sous-tâches sont cochées', async () => {
+    assignedTask.sousTaches.push(
+      {
+        id: 2,
+        titre: 'Vérifier les pompes',
+        isCompleted: false,
+        commentaire: '',
+      },
+    )
+
+    const wrapper = createWrapper()
+    await nextTick()
+
+    const taskCheckbox = wrapper.find('#task-101')
+    const firstSubCheckbox = wrapper.find('#sub-101-1')
+
+    expect(taskCheckbox.element.indeterminate).toBe(false)
+
+    await firstSubCheckbox.setValue(true)
+    await nextTick()
+
+    expect(taskCheckbox.element.checked).toBe(false)
+    expect(taskCheckbox.element.indeterminate).toBe(true)
+  })
+
+  test('retire l’état intermédiaire lorsque toutes les sous-tâches sont cochées ou décochées', async () => {
+    assignedTask.sousTaches.push({
+      id: 2,
+      titre: 'Vérifier les pompes',
+      isCompleted: false,
+      commentaire: '',
+    })
+
+    const wrapper = createWrapper()
+    await nextTick()
+
+    const taskCheckbox = wrapper.find('#task-101')
+    const firstSubCheckbox = wrapper.find('#sub-101-1')
+    const secondSubCheckbox = wrapper.find('#sub-101-2')
+
+    await firstSubCheckbox.setValue(true)
+    await nextTick()
+
+    expect(taskCheckbox.element.indeterminate).toBe(true)
+
+    await secondSubCheckbox.setValue(true)
+    await nextTick()
+
+    expect(taskCheckbox.element.checked).toBe(true)
+    expect(taskCheckbox.element.indeterminate).toBe(false)
+
+    await firstSubCheckbox.setValue(false)
+    await nextTick()
+
+    expect(taskCheckbox.element.checked).toBe(false)
+    expect(taskCheckbox.element.indeterminate).toBe(true)
+
+    await secondSubCheckbox.setValue(false)
+    await nextTick()
+
+    expect(taskCheckbox.element.checked).toBe(false)
+    expect(taskCheckbox.element.indeterminate).toBe(false)
+  })
+
+  test('le calendrier désactive le bouton Soumettre pour une journée dans le futur', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 11, 2, 12))
+
+    const wrapper = createWrapper()
+    await nextTick()
+
+    const tomorrow = addDays(todayString(), 1)
+
+    await wrapper.find('#selectedDate').setValue(tomorrow)
+    await nextTick()
+
+    const submitButton = wrapper.find('#btn-soumettre')
+
+    expect(submitButton.exists()).toBe(false)
+  })
+
+  test('le calendrier désactive les cases à cocher et les champs de commentaires pour une journée dans le futur', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 11, 2, 12))
+
+    const wrapper = createWrapper()
+    await nextTick()
+
+    const tomorrow = addDays(todayString(), 1)
+
+    await wrapper.find('#selectedDate').setValue(tomorrow)
+    await nextTick()
+
+    expect(wrapper.find('#task-101').element.disabled).toBe(true)
+    expect(wrapper.find('#sub-101-1').element.disabled).toBe(true)
+
+    await wrapper.find('button.btn-outline-success.ms-2').trigger('click')
+    await nextTick()
+
+    expect(wrapper.find('#comment-101').element.readOnly).toBe(true)
+
+    expect(wrapper.find('#dailyComment').element.readOnly).toBe(true)
+
+    expect(wrapper.find('#btn-soumettre').exists()).toBe(false)
+  })
+
+  test('le calendrier empêche de revenir à une date antérieure à aujourd’hui', async () => {
+    const wrapper = createWrapper()
+    await nextTick()
+
+    const yesterday = addDays(todayString(), -1)
+    const previousButton = wrapper.find('[aria-label="Jour précédent"]')
+
+    expect(previousButton.element.disabled).toBe(true)
+
+    await wrapper.find('#selectedDate').setValue(yesterday)
+    await nextTick()
+
+    expect(taskStore.loadEmployeeInterface).not.toHaveBeenCalledWith(yesterday)
+  })
+
+  test('le calendrier empêche de sélectionner une date après le dimanche de la semaine en cours', async () => {
+    const wrapper = createWrapper()
+    await nextTick()
+
+    const sunday = getSundayOfCurrentWeek(todayString())
+    const followingMonday = addDays(sunday, 1)
+
+    const dateInput = wrapper.find('#selectedDate')
+    const nextButton = wrapper.find('[aria-label="Jour suivant"]')
+
+    expect(dateInput.element.max).toBe(sunday)
+
+    await dateInput.setValue(followingMonday)
+    await nextTick()
+
+    expect(taskStore.loadEmployeeInterface).not.toHaveBeenCalledWith(followingMonday)
+
+    await dateInput.setValue(sunday)
+    await nextTick()
+
+    expect(taskStore.loadEmployeeInterface).toHaveBeenCalledWith(sunday)
+
+    expect(nextButton.element.disabled).toBe(true)
+  })
+
+  test('charge correctement les données de la journée sélectionnée', async () => {
+    const { today } = configureDaySwitchingMock(taskStore)
+
+    const wrapper = createWrapper()
+    await nextTick()
+
+    await vi.waitFor(() => {
+      expect(taskStore.loadEmployeeInterface).toHaveBeenCalledWith(today)
+    })
+
+    expect(taskStore.myTasks[0].isCompleted).toBe(true)
+    expect(taskStore.myTasks[0].sousTaches[0].isCompleted).toBe(true)
+    expect(taskStore.myTasks[0].commentaire).toBe('Inspection terminée')
+    expect(taskStore.dailyComment).toBe('Tout est en ordre')
+  })
+
+  test('sauvegarde la journée actuelle avant de changer de date', async () => {
+    const { today, tomorrow, savedDays } =
+      configureDaySwitchingMock(taskStore)
+
+    const wrapper = createWrapper()
+    await nextTick()
+
+    await wrapper.find('#selectedDate').setValue(tomorrow)
+
+    await vi.waitFor(() => {
+      expect(taskStore.loadEmployeeInterface).toHaveBeenCalledWith(tomorrow)
+    })
+
+    expect(taskStore.saveProgress).toHaveBeenCalledTimes(1)
+
+    expect(savedDays[today]).toEqual({
+      taskCompleted: true,
+      subTaskCompleted: true,
+      taskComment: 'Inspection terminée',
+      dailyComment: 'Tout est en ordre',
+    })
+  })
+
+  test('restaure les données de la journée précédente lors du retour à cette date', async () => {
+    const { today, tomorrow } = configureDaySwitchingMock(taskStore)
+
+    const wrapper = createWrapper()
+    await nextTick()
+
+    await vi.waitFor(() => {
+      expect(taskStore.loadEmployeeInterface).toHaveBeenCalledWith(today)
+    })
+
+    await wrapper.find('#selectedDate').setValue(tomorrow)
+
+    await vi.waitFor(() => {
+      expect(taskStore.loadEmployeeInterface).toHaveBeenCalledWith(tomorrow)
+    })
+
+    expect(taskStore.myTasks[0].isCompleted).toBe(false)
+    expect(taskStore.myTasks[0].sousTaches[0].isCompleted).toBe(false)
+    expect(taskStore.myTasks[0].commentaire).toBe('')
+    expect(taskStore.dailyComment).toBe('')
+
+    await wrapper.find('#selectedDate').setValue(today)
+
+    await vi.waitFor(() => {
+      expect(taskStore.loadEmployeeInterface).toHaveBeenCalledTimes(3)
+    })
+
+    expect(taskStore.myTasks[0].isCompleted).toBe(true)
+    expect(taskStore.myTasks[0].sousTaches[0].isCompleted).toBe(true)
+    expect(taskStore.myTasks[0].commentaire).toBe('Inspection terminée')
+    expect(taskStore.dailyComment).toBe('Tout est en ordre')
+  })
+
+  test('recharge correctement une journée soumise lors des changements de date', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 11, 2, 12))
+
+    const today = todayString()
+    const tomorrow = addDays(today, 1)
+
+    const savedDays = {
+      [today]: {
+        taskCompleted: true,
+        subTaskCompleted: true,
+        dailyComment: 'Journée déjà soumise',
+        isSubmitted: true,
+      },
+      [tomorrow]: {
+        taskCompleted: false,
+        subTaskCompleted: false,
+        dailyComment: '',
+        isSubmitted: false,
+      },
+    }
+
+    taskStore.workDayId = 1
+    taskStore.isDaySubmitted = true
+
+    taskStore.loadEmployeeInterface.mockImplementation(async (date) => {
+      const saved = savedDays[date]
+
+      taskStore.myTasks[0].isCompleted = saved.taskCompleted
+      taskStore.myTasks[0].sousTaches[0].isCompleted = saved.subTaskCompleted
+      taskStore.dailyComment = saved.dailyComment
+      taskStore.isDaySubmitted = saved.isSubmitted
+      taskStore.workDayId = date === today ? 1 : 2
+    })
+
+    const wrapper = createWrapper()
+    await nextTick()
+
+    await vi.waitFor(() => {
+      expect(taskStore.loadEmployeeInterface).toHaveBeenCalledWith(today)
+    })
+
+    await wrapper.find('#selectedDate').setValue(tomorrow)
+
+    await vi.waitFor(() => {
+      expect(taskStore.loadEmployeeInterface).toHaveBeenCalledWith(tomorrow)
+    })
+
+    expect(taskStore.isDaySubmitted).toBe(false)
+
+    await wrapper.find('#selectedDate').setValue(today)
+
+    await vi.waitFor(() => {
+      expect(taskStore.loadEmployeeInterface).toHaveBeenCalledTimes(3)
+    })
+
+    expect(taskStore.isDaySubmitted).toBe(true)
+    expect(taskStore.myTasks[0].isCompleted).toBe(true)
+    expect(taskStore.myTasks[0].sousTaches[0].isCompleted).toBe(true)
+    expect(taskStore.dailyComment).toBe('Journée déjà soumise')
+    expect(taskStore.saveProgress).toHaveBeenCalledTimes(1)
+  })
 })

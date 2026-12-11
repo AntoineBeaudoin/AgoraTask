@@ -1,6 +1,6 @@
 {
   "name": "agora_backend",
-  "version": "4.1.0",
+  "version": "4.4.0",
   "description": "API d'AgoraTask permettant de gérer les tâches et les employés à l'aide de requêtes HTTP.",
   "license": "ISC",
   "author": "Julien Morel,Antoine Beaudoin,Moussa Dembélé, Evann Marck-Alioune Fofana",
@@ -13,6 +13,7 @@
     "start": "node app.mjs",
     "start:local": "node --env-file=.env app.mjs",
     "dev": "nodemon --exec \"node -r dotenv/config\" app.mjs",
+    "pretest": "node --input-type=module -e \"process.env.NODE_ENV='test'; await import('dotenv/config'); const url=process.env.DATABASE_URL_TEST; if(!url) throw Error('DATABASE_URL_TEST manquante'); const expected=decodeURIComponent(new URL(url).pathname.slice(1)); const production=process.env.DATABASE_URL; if(production){const a=new URL(url); const b=new URL(production); if(a.host===b.host && a.pathname===b.pathname) throw Error('La BD de test correspond à la BD principale');} const {default:bd}=await import('./models/bd.mjs'); await import('./models/bd_index.mjs'); try {const [[r]]=await bd.query('SELECT current_database() AS name'); if(r.name!==expected) throw Error('Mauvaise BD : '+r.name+' (attendue : '+expected+')'); await bd.sync({force:false});} finally {await bd.close();}\"",
     "test": "vitest run --no-file-parallelism",
     "test:watch": "vitest --no-file-parallelism"
   },

@@ -749,6 +749,84 @@
   padding: 27px 26px 24px;
 }
 
+.employee-view h1 {
+  font-size: 1.7rem;
+}
+
+.employee-view .employee-calendar {
+  max-width: 850px;
+  margin: 0 auto 2rem;
+}
+
+.employee-view .calendar-nav {
+  width: 42px;
+  height: 42px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+}
+
+.employee-view #selectedDate {
+  width: 190px;
+  cursor: pointer;
+}
+
+.employee-view .form-check-input {
+  width: 1.25em;
+  height: 1.25em;
+
+  margin-top: 0;
+
+  border: 2px solid #198754;
+
+  cursor: pointer;
+
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.employee-view .form-check-input:checked {
+  background-color: #198754;
+  border-color: #198754;
+}
+
+.employee-view .form-check-input:indeterminate {
+  background-color: #198754 !important;
+  border-color: #198754 !important;
+}
+
+.employee-view .form-check-input:disabled {
+  background-color: #e9ecef !important;
+  border-color: #adb5bd !important;
+
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.employee-view .form-check-input:disabled:checked,
+.employee-view .form-check-input:disabled:indeterminate {
+  background-color: #198754 !important;
+  border-color: #198754 !important;
+}
+
+.employee-view .form-check-input:focus {
+  border-color: #198754;
+  box-shadow: 0 0 0 0.2rem rgba(25, 135, 84, 0.2);
+}
+
+
+@media (max-width: 576px) {
+  .employee-view h1 {
+    font-size: 1.35rem;
+  }
+
+  .employee-view #selectedDate {
+    width: 165px;
+  }
+}
+
 .preview-thumb {
   height: 150px;
   object-fit: cover;
