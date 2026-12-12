@@ -1,10 +1,11 @@
 <template>
   <section class="container">
     <h1>Gestion de tâches administrative</h1>
-    <button @click="addTask" data-target="#taskModal" class="btn btn-secondary mx-auto m-3">
+    <button @click="addTask" data-target="#taskModal" class="btn btn-primary mx-auto m-3">
       Ajouter une tâche
     </button>
-    <button @click="managePriorities" data-target="#taskPriorityModal" class="btn btn-secondary mx-auto m-3 ms-3">
+    <button @click="managePriorities" data-target="#taskPriorityModal"
+      class="btn btn-outline-secondary mx-auto m-3 ms-3">
       Gérer les priorités
     </button>
     <TaskModal />
@@ -23,7 +24,7 @@
           <p class="card-text text-secondary mb-3 text-break">{{ task.description }}</p>
           <div class="d-flex flex-wrap gap-2">
             <button @click="updateTask(task.id)" class="btn btn-primary">Modifier la tâche</button>
-            <button @click="duplicateTask(task.id)" v-bind:id="task.id" class="btn btn-secondary">Dupliquer</button>
+            <button @click="duplicateTask(task.id)" v-bind:id="task.id" class="btn btn-outline-secondary">Dupliquer</button>
             <button @click="deleteTask(task.id)" class="btn btn-danger">Supprimer</button>
             <button @click="taskDetails(task.id)" class="btn btn-info">Détails</button>
           </div>
