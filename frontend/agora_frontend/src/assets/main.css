@@ -1,9 +1,4 @@
-/* Point d'entrée des styles globaux.
-   Les @import doivent rester tout en haut du fichier.
-   Dans main.js, importer Bootstrap avant ce fichier :
-     import 'bootstrap/dist/css/bootstrap.min.css'
-     import './assets/main.css'
-*/
+/* Point d'entrée des styles globaux.*/
 @import './styles/tokens.css';
 @import './styles/base.css';
 @import './styles/theme.css';
