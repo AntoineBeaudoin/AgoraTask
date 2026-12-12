@@ -1,5 +1,5 @@
 <template>
-  <footer class="app-footer bg-dark text-light mt-auto pt-4 pb-3 border-top border-secondary">
+  <footer class="app-footer d-print-none bg-dark text-light mt-auto pt-4 pb-3 border-top border-secondary">
     <div class="container">
       <div class="row gy-4">
         <div class="col-12 col-md-4">
