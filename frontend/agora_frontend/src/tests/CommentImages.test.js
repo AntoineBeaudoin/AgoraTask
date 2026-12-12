@@ -85,7 +85,7 @@ describe('CommentImages.vue - images des commentaires', () => {
   test('supprime une photo avec le bon endpoint', async () => {
     const wrapper = monter({ editable: true, images: ['abc.png'] })
     await flushPromises()
-    await wrapper.get('.comment-image-remove').trigger('click')
+    await wrapper.get('[aria-label="Supprimer la photo abc.png"]').trigger('click')
     await flushPromises()
     const appel = fetch.mock.calls.find(([, options]) => options?.method === 'DELETE')
     expect(appel[0]).toMatch(/\/api\/work_day\/images\/task\/108\/abc.png$/)

@@ -1,0 +1,161 @@
+/* Navigation semaine / journée d'un planning : flèches, sélecteur de jours, actions.
+   Vues : AssignmentWeekNavigator (GestionAssignations). */
+.week-nav {
+  display: grid;
+  gap: 18px;
+  margin-bottom: var(--space-5);
+}
+
+.week-nav__bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  padding: 20px 24px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-panel);
+}
+
+.week-nav__bar--accent {
+  border-top: 4px solid var(--color-accent);
+}
+
+.week-nav__group {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.week-nav__caption {
+  display: block;
+  color: var(--color-ink-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.week-nav__title {
+  margin: 3px 0 0;
+  font-size: 1.45rem;
+  font-weight: 750;
+}
+
+.week-nav__title--day {
+  font-size: 1.18rem;
+  text-transform: capitalize;
+}
+
+.week-nav__arrow {
+  display: grid;
+  place-items: center;
+  width: 37px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-button);
+  background: var(--color-surface-sunken);
+  color: var(--color-ink);
+  font-size: 1.75rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.week-nav__arrow:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+}
+
+.week-nav__arrow:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.week-nav__arrow--sm {
+  width: 29px;
+  background: var(--color-surface);
+  color: var(--color-accent-ink);
+  font-size: 1.5rem;
+}
+
+.week-nav__stepper {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+.week-nav__bar .btn {
+  max-width: 280px;
+}
+
+.day-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.day-switch__day {
+  display: grid;
+  place-items: center;
+  gap: 4px;
+  width: 47px;
+  min-height: 56px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s;
+}
+
+.day-switch__day:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+}
+
+.day-switch__day.is-selected {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.day-switch__day:disabled {
+  cursor: not-allowed;
+}
+
+.day-switch__day small {
+  font-size: var(--font-size-xs);
+}
+
+.day-switch__day strong {
+  font-size: 0.95rem;
+}
+
+@media (max-width: 900px) {
+  .week-nav__bar {
+    padding: 16px;
+  }
+
+  .week-nav__bar .btn {
+    width: 100%;
+    max-width: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .week-nav__title:not(.week-nav__title--day) {
+    font-size: 1.1rem;
+  }
+
+  .day-switch__day {
+    width: 40px;
+    min-height: 49px;
+  }
+}

@@ -1,0 +1,19 @@
+/* Pastille ronde avec les initiales d'un employé (.avatar, .avatar--lg).
+   Vues : GestionAssignations, HistoriqueView, AssignmentEmployeeRow. */
+.avatar {
+  --avatar-size: 2.625rem;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--avatar-size);
+  height: var(--avatar-size);
+  border-radius: 50%;
+  background: var(--color-action);
+  color: var(--color-on-action);
+  font-size: calc(var(--avatar-size) * 0.38);
+  font-weight: 700;
+}
+
+.avatar--lg {
+  --avatar-size: 3.25rem;
+}

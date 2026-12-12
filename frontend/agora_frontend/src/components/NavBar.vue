@@ -63,18 +63,3 @@ const logout = () => {
 }
 </script>
 
-<style scoped>
-a.router-link-active,
-a.router-link-exact-active {
-  color: #f8c102 !important;
-}
-
-.dropdown-item {
-  background-color: black;
-  color: gray;
-}
-
-.dropdown-menu {
-  background-color: black;
-}
-</style>

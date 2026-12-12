@@ -1,0 +1,53 @@
+/* Bande verte « Journées d'activité » (cases à cocher par jour) sous la rangée
+   d'un employé de terrain.
+   Vues : GestionEmployesView. */
+.activity-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) 17px;
+  padding: 13px 18px;
+  border: 1px solid var(--color-accent-border);
+  border-radius: 0 0 10px 10px;
+  background: var(--color-accent-soft);
+  color: var(--color-accent-ink);
+  font-size: var(--font-size-sm);
+}
+
+.activity-strip__label {
+  margin-right: var(--space-3);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.activity-strip__day {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.activity-strip__day input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+.activity-strip__day:has(input:disabled),
+.activity-strip__day input:disabled {
+  cursor: wait;
+}
+
+@media (max-width: 700px) {
+  .activity-strip {
+    gap: 9px 14px;
+  }
+
+  .activity-strip__label {
+    flex-basis: 100%;
+  }
+}

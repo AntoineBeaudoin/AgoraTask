@@ -1,0 +1,7 @@
+/* Règles d'impression : masque la barre de navigation.
+   Vues : toutes, à l'impression. */
+@media print {
+  nav * {
+    display: none;
+  }
+}

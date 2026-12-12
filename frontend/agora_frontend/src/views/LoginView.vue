@@ -77,10 +77,3 @@ const loginUser = async () => {
 
 
 </script>
-
-<style scoped>
-img {
-  max-width: 90%;
-  max-height: 80%;
-}
-</style>

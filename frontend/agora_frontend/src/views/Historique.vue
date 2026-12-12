@@ -1,7 +1,7 @@
 <template>
-  <main class="historique-page">
-    <section class="historique-entete">
-      <div>
+  <main class="page">
+    <section class="page-header">
+      <div class="page-header__text">
         <h1>Historique des tâches</h1>
 
         <p>
@@ -10,72 +10,62 @@
         </p>
       </div>
 
-      <div class="date-actions">
-        <div class="date-field">
-          <label for="dateHistorique"> Date </label>
-
+      <div class="page-header__actions">
+        <div class="form-field">
+          <label for="dateHistorique">Date</label>
           <input id="dateHistorique" v-model="dateHistorique" type="date" />
         </div>
       </div>
     </section>
 
-    <section class="historique-contenu">
-      <div class="employes-section">
-        <div class="section-entete">
-          <div>
-            <h2>Employés en service</h2>
-
-            <span> {{ EmployeEnService.length }} employé(s) </span>
-          </div>
+    <section class="split split--stretch">
+      <!-- ===== Employés en service ===== -->
+      <div class="panel panel--padded panel--tall">
+        <div class="section-heading">
+          <h2>Employés en service</h2>
+          <p>{{ EmployeEnService.length }} employé(s)</p>
         </div>
 
-        <div v-if="EmployeEnService.length === 0" class="etat-vide">
+        <div v-if="EmployeEnService.length === 0" class="empty-state">
           Aucun employé en service pour cette journée.
         </div>
 
-        <div v-else class="liste-employes">
+        <div v-else class="stack">
           <button
             v-for="employe in EmployeEnService"
             :key="employe.id"
-            class="carte-employe"
-            :class="{
-              selectionne: employeSelectionne?.id === employe.id,
-            }"
+            type="button"
+            class="select-row"
+            :class="{ 'is-selected': employeSelectionne?.id === employe.id }"
+            :aria-pressed="employeSelectionne?.id === employe.id"
             @click="selectionnerEmploye(employe)"
           >
-            <div class="avatar-employe">
-              {{ employe.prenom?.charAt(0) }}
-              {{ employe.nom?.charAt(0) }}
+            <div class="avatar" aria-hidden="true">
+              {{ employe.prenom?.charAt(0) }}{{ employe.nom?.charAt(0) }}
             </div>
 
-            <div class="infos-employe">
-              <strong>
-                {{ employe.prenom }}
-                {{ employe.nom }}
-              </strong>
-
-              <span>
-                {{ employe.role?.replaceAll('_', ' ') }}
-              </span>
+            <div class="select-row__body">
+              <strong>{{ employe.prenom }} {{ employe.nom }}</strong>
+              <span>{{ employe.role?.replaceAll('_', ' ') }}</span>
             </div>
+
             <span
-              class="badge-statut ms-auto me-2"
-              :class="{ complete: !aDesTachesNonTerminees(employe) }"
+              class="status-badge ms-auto me-2"
+              :class="aDesTachesNonTerminees(employe) ? 'status-badge--warning' : 'status-badge--success'"
             >
               {{ aDesTachesNonTerminees(employe) ? 'Non terminée' : 'Terminée' }}
             </span>
 
-            <span class="fleche"> › </span>
+            <span class="select-row__chevron" aria-hidden="true">›</span>
           </button>
         </div>
       </div>
 
-      <div class="taches-section">
-        <div v-if="!employeSelectionne" class="aucune-selection">
-          <div class="icone-selection">☷</div>
-
+      <!-- ===== Tâches de l'employé sélectionné ===== -->
+      <div class="panel panel--padded panel--tall">
+        <div v-if="!employeSelectionne" class="empty-state empty-state--tall">
+          <div class="empty-state__icon" aria-hidden="true">☷</div>
           <h2>Sélectionnez un employé</h2>
-
           <p>
             Cliquez sur un employé pour consulter immédiatement les tâches qui lui ont été assignées
             pour cette journée.
@@ -83,54 +73,47 @@
         </div>
 
         <template v-else>
-          <div class="employe-selectionne-entete">
-            <div class="avatar-employe grand">
-              {{ employeSelectionne.prenom?.charAt(0) }}
-              {{ employeSelectionne.nom?.charAt(0) }}
+          <div class="profile-header">
+            <div class="avatar avatar--lg" aria-hidden="true">
+              {{ employeSelectionne.prenom?.charAt(0) }}{{ employeSelectionne.nom?.charAt(0) }}
             </div>
 
             <div>
-              <h2>
-                {{ employeSelectionne.prenom }}
-                {{ employeSelectionne.nom }}
-              </h2>
-
-              <span>
-                {{ dateHistorique }}
-              </span>
-
+              <h2>{{ employeSelectionne.prenom }} {{ employeSelectionne.nom }}</h2>
+              <span>{{ dateHistorique }}</span>
               <div class="mt-1">
                 <strong>{{ EmployeTaches.length }}</strong> tâche(s) assignée(s)
               </div>
             </div>
           </div>
 
-          <section class="progression-employe" aria-label="Progression des tâches">
-            <div class="progression-details">
+          <!-- Progression -->
+          <section class="mb-3" aria-label="Progression des tâches">
+            <div class="d-flex flex-wrap justify-content-between gap-2 mb-2 small">
               <strong>Progression des tâches</strong>
-              <span
-                >{{ nombreTerminees }} / {{ EmployeTaches.length }} terminée(s) —
-                {{ pourcentage }} %</span
-              >
+              <span class="muted">
+                {{ nombreTerminees }} / {{ EmployeTaches.length }} terminée(s) — {{ pourcentage }} %
+              </span>
             </div>
             <div
-              class="progression-piste"
+              class="progress"
               role="progressbar"
               aria-label="Tâches terminées"
               :aria-valuenow="pourcentage"
               aria-valuemin="0"
               aria-valuemax="100"
             >
-              <div class="progression-remplissage" :style="{ width: pourcentage + '%' }"></div>
+              <div class="progress-bar" :style="{ width: pourcentage + '%' }"></div>
             </div>
           </section>
 
+          <!-- Commentaire de la journée -->
           <section
             v-if="jourSoumis && (jourSoumis.comment || jourSoumis.commentImages?.length)"
-            class="commentaire-journee"
+            class="inset inset--accent mb-3"
           >
-            <h3>Commentaire de la journée</h3>
-            <p v-if="jourSoumis.comment">{{ jourSoumis.comment }}</p>
+            <h3 class="h6 fw-bold mb-2">Commentaire de la journée</h3>
+            <p v-if="jourSoumis.comment" class="text-pre-wrap mb-0">{{ jourSoumis.comment }}</p>
             <CommentImages
               v-if="jourSoumis.commentImages?.length"
               type="day"
@@ -139,28 +122,27 @@
             />
           </section>
 
-          <div v-if="EmployeTaches.length === 0" class="etat-vide">
+          <div v-if="EmployeTaches.length === 0" class="empty-state">
             Aucune tâche trouvée pour cet employé pour cette journée.
           </div>
 
-          <div v-else class="liste-taches">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-              <span class="text-secondary">
-                Tâche {{ indexTache + 1 }} / {{ EmployeTaches.length }}
-              </span>
+          <div v-else class="stack">
+            <nav class="cluster justify-content-between muted small" aria-label="Navigation entre les tâches">
+              <span>Tâche <strong>{{ indexTache + 1 }}</strong> / {{ EmployeTaches.length }}</span>
 
-              <div class="d-flex gap-2">
+              <div class="cluster">
                 <button
-                  class="btn btn-outline-dark btn-sm"
+                  type="button"
+                  class="btn btn-outline-secondary btn-sm"
                   :disabled="indexTache === 0"
                   aria-label="Tâche précédente"
                   @click="indexTache--"
                 >
                   ←
                 </button>
-
                 <button
-                  class="btn btn-outline-dark btn-sm"
+                  type="button"
+                  class="btn btn-outline-secondary btn-sm"
                   :disabled="indexTache >= EmployeTaches.length - 1"
                   aria-label="Tâche suivante"
                   @click="indexTache++"
@@ -168,58 +150,40 @@
                   →
                 </button>
               </div>
-            </div>
+            </nav>
 
             <article
               v-for="tache in EmployeTaches.slice(indexTache, indexTache + 1)"
               :key="tache.id"
-              class="carte-tache"
+              class="task-card"
             >
-              <div class="tache-entete">
+              <div class="task-card__header">
                 <div>
-                  <h3>
-                    {{ tache.occurrence_de_tache?.task?.title }}
-                  </h3>
-
-                  <span v-if="tache.occurrence_de_tache?.task?.room" class="local-tache">
+                  <h3>{{ tache.occurrence_de_tache?.task?.title }}</h3>
+                  <span v-if="tache.occurrence_de_tache?.task?.room" class="muted">
                     {{ tache.occurrence_de_tache.task.room }}
                   </span>
                 </div>
 
                 <span
-                  class="badge-statut"
-                  :class="{
-                    complete: tache.isCompleted,
-                  }"
+                  class="status-badge"
+                  :class="tache.isCompleted ? 'status-badge--success' : 'status-badge--warning'"
                 >
                   {{ tache.isCompleted ? 'Terminée' : 'Non terminée' }}
                 </span>
               </div>
 
-              <div class="infos-tache">
-                <span>
-                  {{ tache.occurrence_de_tache?.heureDebut }}
-
-                  -
-
-                  {{ tache.occurrence_de_tache?.heureFin }}
-                </span>
-
-                <span>
-                  Priorité :
-                  {{ tache.occurrence_de_tache?.priorite }}
-                </span>
+              <div class="task-card__meta">
+                <span>{{ tache.occurrence_de_tache?.heureDebut }} - {{ tache.occurrence_de_tache?.heureFin }}</span>
+                <span>Priorité : {{ tache.occurrence_de_tache?.priorite }}</span>
               </div>
 
-              <p v-if="tache.occurrence_de_tache?.task?.description" class="description-tache">
+              <p v-if="tache.occurrence_de_tache?.task?.description" class="muted mt-3">
                 {{ tache.occurrence_de_tache.task.description }}
               </p>
 
-              <div
-                v-if="tache.commentaire || tache.commentImages?.length"
-                class="commentaire-tache"
-              >
-                <span>Commentaire</span>
+              <div v-if="tache.commentaire || tache.commentImages?.length" class="note">
+                <strong>Commentaire</strong>
                 <p v-if="tache.commentaire">{{ tache.commentaire }}</p>
                 <CommentImages
                   v-if="tache.commentImages?.length"
@@ -229,50 +193,41 @@
                 />
               </div>
 
-              <div class="bloc-sous-taches">
+              <div class="task-card__section">
                 <h4>Sous-tâches</h4>
 
-                <div
-                  v-if="!tache.sous_taches || tache.sous_taches.length === 0"
-                  class="aucune-sous-tache"
-                >
+                <p v-if="!tache.sous_taches || tache.sous_taches.length === 0" class="muted">
                   Aucune sous-tâche.
-                </div>
+                </p>
 
-                <div v-for="sousTache in tache.sous_taches" :key="sousTache.id" class="sous-tache">
+                <div v-for="sousTache in tache.sous_taches" :key="sousTache.id" class="checklist__item">
                   <div
-                    class="etat-sous-tache"
-                    :class="{
-                      complete: sousTache.SousTachesAFaire?.isCompleted,
-                    }"
+                    class="checklist__mark"
+                    :class="{ 'is-done': sousTache.SousTachesAFaire?.isCompleted }"
+                    aria-hidden="true"
                   >
                     {{ sousTache.SousTachesAFaire?.isCompleted ? '✓' : '' }}
                   </div>
+                  <span class="visually-hidden">
+                    {{ sousTache.SousTachesAFaire?.isCompleted ? 'Terminée :' : 'À faire :' }}
+                  </span>
 
-                  <div class="contenu-sous-tache">
-                    <strong>
-                      {{ sousTache.titre }}
-                    </strong>
-
-                    <p v-if="sousTache.description">
-                      {{ sousTache.description }}
-                    </p>
+                  <div class="checklist__body">
+                    <strong>{{ sousTache.titre }}</strong>
+                    <p v-if="sousTache.description" class="mb-0">{{ sousTache.description }}</p>
 
                     <div
                       v-if="
                         sousTache.SousTachesAFaire?.commentaire ||
                         sousTache.SousTachesAFaire?.commentImages?.length
                       "
-                      class="commentaire-sous-tache"
+                      class="note"
                     >
                       <p v-if="sousTache.SousTachesAFaire?.commentaire">
                         {{ sousTache.SousTachesAFaire.commentaire }}
                       </p>
                       <CommentImages
-                        v-if="
-                          sousTache.SousTachesAFaire?.commentImages?.length &&
-                          sousTache.workDaySubTaskId
-                        "
+                        v-if="sousTache.SousTachesAFaire?.commentImages?.length && sousTache.workDaySubTaskId"
                         type="subtask"
                         :target-id="sousTache.workDaySubTaskId"
                         :images="sousTache.SousTachesAFaire.commentImages"
@@ -357,11 +312,13 @@ async function rafraichirHistorique() {
   indexTache.value = 0
   await getEmployeEnService()
 }
+
 function aDesTachesNonTerminees(employe) {
   return employe.aDesTachesNonTerminees === true
 }
 
 watch(dateHistorique, rafraichirHistorique)
+
 onMounted(() => {
   const today = new Date()
   dateHistorique.value = [
@@ -371,278 +328,3 @@ onMounted(() => {
   ].join('-')
 })
 </script>
-<style scoped>
-.historique-page {
-  padding: 28px;
-  background: #f5f6f8;
-  min-height: 100vh;
-}
-
-.historique-entete,
-.date-actions,
-.carte-employe,
-.employe-selectionne-entete,
-.tache-entete,
-.infos-tache,
-.sous-tache {
-  display: flex;
-  align-items: center;
-}
-
-.historique-entete {
-  justify-content: space-between;
-  margin-bottom: 24px;
-}
-
-.historique-entete h1,
-.section-entete h2,
-.employe-selectionne-entete h2,
-.tache-entete h3 {
-  margin: 0;
-}
-
-.historique-entete p,
-.employe-selectionne-entete span,
-.infos-employe span,
-.local-tache,
-.description-tache,
-.contenu-sous-tache p {
-  color: #6c757d;
-}
-
-.date-actions {
-  gap: 10px;
-}
-
-.date-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.date-field input,
-.btn-refresh {
-  padding: 9px 12px;
-  border-radius: 8px;
-}
-
-.date-field input {
-  border: 1px solid #ccc;
-}
-
-.btn-refresh {
-  border: 0;
-  background: #212529;
-  color: white;
-  cursor: pointer;
-}
-
-.historique-contenu {
-  display: grid;
-  grid-template-columns: 1.15fr 0.85fr;
-  gap: 22px;
-}
-
-.employes-section,
-.taches-section {
-  background: white;
-  padding: 20px;
-  border: 1px solid #ddd;
-  border-radius: 12px;
-  min-height: 560px;
-}
-
-.liste-employes,
-.liste-taches {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.carte-employe {
-  gap: 12px;
-  padding: 12px;
-  width: 100%;
-  border: 1px solid #ddd;
-  border-radius: 9px;
-  background: white;
-  cursor: pointer;
-  text-align: left;
-}
-
-.carte-employe:hover,
-.carte-employe.selectionne {
-  background: #f1f3f5;
-  border-color: #444;
-}
-
-.avatar-employe {
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  background: #212529;
-  color: white;
-  display: grid;
-  place-items: center;
-  font-weight: bold;
-}
-
-.avatar-employe.grand {
-  width: 52px;
-  height: 52px;
-}
-
-.infos-employe {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-
-.fleche {
-  font-size: 1.6rem;
-  color: #999;
-}
-
-.employe-selectionne-entete {
-  gap: 12px;
-  padding-bottom: 15px;
-  margin-bottom: 18px;
-  border-bottom: 1px solid #eee;
-}
-
-.carte-tache {
-  padding: 16px;
-  border: 1px solid #ddd;
-  border-radius: 10px;
-}
-
-.tache-entete {
-  justify-content: space-between;
-  align-items: flex-start;
-}
-
-.badge-statut {
-  padding: 5px 9px;
-  border-radius: 20px;
-  background: #fff3cd;
-  font-size: 0.8rem;
-}
-
-.badge-statut.complete,
-.etat-sous-tache.complete {
-  background: #198754;
-  color: white;
-}
-
-.infos-tache {
-  gap: 16px;
-  margin-top: 10px;
-  font-size: 0.85rem;
-}
-
-.commentaire-tache,
-.commentaire-sous-tache {
-  margin-top: 10px;
-  padding: 9px;
-  background: #f8f9fa;
-  border-radius: 7px;
-}
-
-.bloc-sous-taches {
-  margin-top: 16px;
-}
-
-.sous-tache {
-  gap: 10px;
-  padding: 10px 0;
-  border-top: 1px solid #eee;
-}
-
-.etat-sous-tache {
-  width: 21px;
-  height: 21px;
-  border: 2px solid #ccc;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-}
-
-.contenu-sous-tache {
-  flex: 1;
-}
-
-.etat-vide,
-.aucune-selection {
-  text-align: center;
-  color: #777;
-  padding: 50px 20px;
-}
-
-.aucune-selection {
-  padding-top: 150px;
-}
-
-@media (max-width: 850px) {
-  .historique-entete {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .historique-contenu {
-    grid-template-columns: 1fr;
-  }
-
-  .employes-section,
-  .taches-section {
-    min-height: auto;
-  }
-}
-
-.progression-employe {
-  margin: -5px 0 18px;
-}
-.progression-details {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 7px;
-  font-size: 0.9rem;
-}
-.progression-details span {
-  color: #495057;
-}
-.progression-piste {
-  height: 12px;
-  border-radius: 99px;
-  background: #e9ecef;
-  overflow: hidden;
-}
-.progression-remplissage {
-  height: 100%;
-  background: #198754;
-  border-radius: inherit;
-  transition: width 0.2s ease;
-}
-.commentaire-journee {
-  padding: 13px;
-  margin-bottom: 16px;
-  border: 1px solid #dce8df;
-  border-radius: 10px;
-  background: #f4faf6;
-}
-.commentaire-journee h3 {
-  font-size: 1rem;
-  margin: 0 0 8px;
-}
-.commentaire-journee p,
-.commentaire-sous-tache p {
-  white-space: pre-wrap;
-  margin: 0 0 7px;
-}
-@media (max-width: 500px) {
-  .progression-details {
-    flex-direction: column;
-    gap: 1px;
-  }
-}
-</style>

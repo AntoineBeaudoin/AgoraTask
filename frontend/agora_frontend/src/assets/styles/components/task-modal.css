@@ -1,0 +1,85 @@
+/* Éléments propres aux modales de tâches : zones de dépôt d'images,
+   vignettes, glisser-déposer.
+   Vues : TaskModal, TaskDescriptionModal, PosteModal. */
+.modal.fade {
+  display: block !important;
+  opacity: 1 !important;
+  background-color: rgba(0, 0, 0, 0.5);
+}
+
+.modal-dialog {
+  margin-top: 1rem;
+}
+
+.revue-zone-drop {
+  padding: 25px;
+  border: 2px dashed var(--color-border-control);
+  border-radius: var(--radius-button);
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.revue-zone-drop:hover,
+.revue-zone-drop.drag-over {
+  border-color: var(--color-accent);
+  background-color: var(--color-accent-wash);
+}
+
+.revue-zone-drop-icon {
+  margin-bottom: 5px;
+  font-size: 2rem;
+}
+
+.imgIconDisplay {
+  width: 80px;
+  height: 80px;
+  object-fit: cover;
+  border-radius: var(--radius-button);
+}
+
+.btn-icon-close {
+  width: 25px;
+  height: 25px;
+  font-size: 11px;
+}
+
+.box-icon-add-images {
+  width: 80px;
+  height: 80px;
+  border: 2px dashed var(--color-border-control) !important;
+  font-size: 1.5rem !important;
+  color: var(--color-ink-muted) !important;
+}
+
+.drop-zone {
+  min-height: 180px;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 8px;
+  border: 2px dashed var(--color-border-control);
+  border-radius: var(--radius-button);
+  background: var(--color-surface-sunken);
+}
+
+.drag-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  padding: 9px 10px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  cursor: grab;
+}
+
+.drag-item:active {
+  cursor: grabbing;
+}
+
+.item-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
