@@ -1,14 +1,21 @@
 <script setup>
-import { RouterLink, RouterView } from 'vue-router'
+import { RouterView } from 'vue-router';
+import FooterComponent from './components/FooterComponent.vue';
 import NavBar from './components/NavBar.vue';
 </script>
 
 <template>
-  <header>
-    <NavBar />
-  </header>
+  <div class="d-flex flex-column min-vh-100">
+    <header>
+      <NavBar />
+    </header>
 
-  <RouterView />
+    <div class="flex-grow-1">
+      <RouterView />
+    </div>
+
+    <FooterComponent />
+  </div>
 </template>
 
 <style scoped>
