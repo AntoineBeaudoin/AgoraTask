@@ -17,9 +17,3 @@ import NavBar from './components/NavBar.vue';
     <FooterComponent />
   </div>
 </template>
-
-<style scoped>
-img{
-  max-width: 90%;
-}
-</style>

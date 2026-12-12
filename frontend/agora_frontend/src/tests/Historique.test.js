@@ -5,6 +5,18 @@ import { apiFetch } from '../utils/api.js'
 
 vi.mock('../utils/api.js', () => ({ apiFetch: vi.fn() }))
 
+const SEL = {
+  employe: '.select-row',
+  badgeEmploye: '.select-row .status-badge',
+  badgeAvertissement: 'status-badge--warning',
+  badgeSucces: 'status-badge--success',
+  enteteEmploye: '.profile-header',
+  carteTache: '.task-card',
+  titreTache: '.task-card__header h3',
+  noteSousTache: '.checklist__item .note',
+  barreProgression: '[role="progressbar"]',
+}
+
 const employes = [
   { id: 7, prenom: 'Romain', nom: 'Bredy', role: 'coordonnateur', aDesTachesNonTerminees: true },
   {
@@ -109,7 +121,7 @@ async function afficherPage() {
   return wrapper
 }
 async function selectionner(wrapper, index = 0) {
-  await wrapper.findAll('.carte-employe')[index].trigger('click')
+  await wrapper.findAll(SEL.employe)[index].trigger('click')
   await flushPromises()
 }
 
@@ -118,22 +130,24 @@ describe('Historique.vue - navigation, historique, progression et photos', () =>
     const wrapper = await afficherPage()
     expect(wrapper.get('#dateHistorique').element.value).toBe('2026-10-22')
     expect(apiFetch).toHaveBeenCalledWith('/historique?date=2026-10-22', { method: 'GET' })
-    expect(wrapper.findAll('.carte-employe')).toHaveLength(2)
+    expect(wrapper.findAll(SEL.employe)).toHaveLength(2)
   })
 
   test('reflète le statut des employés renvoyé par le backend', async () => {
     const wrapper = await afficherPage()
-    const badges = wrapper.findAll('.carte-employe .badge-statut')
+    const badges = wrapper.findAll(SEL.badgeEmploye)
     expect(badges[0].text()).toBe('Non terminée')
-    expect(badges[0].classes()).not.toContain('complete')
+    expect(badges[0].classes()).toContain(SEL.badgeAvertissement)
+    expect(badges[0].classes()).not.toContain(SEL.badgeSucces)
     expect(badges[1].text()).toBe('Terminée')
-    expect(badges[1].classes()).toContain('complete')
+    expect(badges[1].classes()).toContain(SEL.badgeSucces)
+    expect(badges[1].classes()).not.toContain(SEL.badgeAvertissement)
   })
 
   test('affiche un état vide lorsque personne ne travaille ce jour-là', async () => {
     apiFetch.mockResolvedValue({ data: [] })
     const wrapper = await afficherPage()
-    expect(wrapper.findAll('.carte-employe')).toHaveLength(0)
+    expect(wrapper.findAll(SEL.employe)).toHaveLength(0)
     expect(wrapper.text()).toContain('Aucun employé en service')
   })
 
@@ -144,19 +158,20 @@ describe('Historique.vue - navigation, historique, progression et photos', () =>
     expect(apiFetch).toHaveBeenCalledWith('/historique/history/7?date=2026-10-22', {
       method: 'GET',
     })
-    expect(wrapper.get('.tache-entete h3').text()).toBe('Préparer la salle')
-    expect(wrapper.get('.commentaire-tache p').text()).toBe('Préparation reportée')
-    expect(wrapper.get('.commentaire-sous-tache p').text()).toBe('Tables installées')
-    expect(wrapper.get('.commentaire-journee').text()).toContain('Journée terminée avec incident')
+    expect(wrapper.get(SEL.titreTache).text()).toBe('Préparer la salle')
+    expect(wrapper.get(SEL.carteTache).text()).toContain('Préparation reportée')
+    expect(wrapper.get(SEL.noteSousTache).text()).toContain('Tables installées')
+    expect(wrapper.text()).toContain('Journée terminée avec incident')
   })
 
   test('affiche la progression 1/2 et une barre à 50 %', async () => {
     const wrapper = await afficherPage()
     await selectionner(wrapper)
-    expect(wrapper.get('.progression-details').text()).toContain('1 / 2')
-    expect(wrapper.get('.progression-details').text()).toContain('50 %')
-    expect(wrapper.get('[role="progressbar"]').attributes('aria-valuenow')).toBe('50')
-    expect(wrapper.get('.progression-remplissage').attributes('style')).toContain('width: 50%')
+    const barre = wrapper.get(SEL.barreProgression)
+    expect(wrapper.text()).toContain('1 / 2')
+    expect(wrapper.text()).toContain('50 %')
+    expect(barre.attributes('aria-valuenow')).toBe('50')
+    expect(barre.html()).toContain('width: 50%')
   })
 
   test('affiche 100 % lorsque toutes les tâches sont terminées', async () => {
@@ -168,8 +183,8 @@ describe('Historique.vue - navigation, historique, progression et photos', () =>
     })
     const wrapper = await afficherPage()
     await selectionner(wrapper)
-    expect(wrapper.get('[role="progressbar"]').attributes('aria-valuenow')).toBe('100')
-    expect(wrapper.get('.progression-details').text()).toContain('2 / 2')
+    expect(wrapper.get(SEL.barreProgression).attributes('aria-valuenow')).toBe('100')
+    expect(wrapper.text()).toContain('2 / 2')
   })
 
   test('affiche 0 % et aucun débordement si la journée ne possède aucune tâche', async () => {
@@ -180,8 +195,8 @@ describe('Historique.vue - navigation, historique, progression et photos', () =>
     })
     const wrapper = await afficherPage()
     await selectionner(wrapper)
-    expect(wrapper.get('[role="progressbar"]').attributes('aria-valuenow')).toBe('0')
-    expect(wrapper.get('.progression-details').text()).toContain('0 / 0')
+    expect(wrapper.get(SEL.barreProgression).attributes('aria-valuenow')).toBe('0')
+    expect(wrapper.text()).toContain('0 / 0')
     expect(wrapper.text()).toContain('Aucune tâche trouvée')
   })
 
@@ -214,9 +229,9 @@ describe('Historique.vue - navigation, historique, progression et photos', () =>
     })
     const wrapper = await afficherPage()
     await selectionner(wrapper)
-    expect(wrapper.find('.commentaire-journee').exists()).toBe(false)
-    expect(wrapper.findAll('.carte-tache')).toHaveLength(1)
-    expect(wrapper.get('[role="progressbar"]').attributes('aria-valuenow')).toBe('50')
+    expect(wrapper.text()).not.toContain('Journée terminée avec incident')
+    expect(wrapper.findAll(SEL.carteTache)).toHaveLength(1)
+    expect(wrapper.get(SEL.barreProgression).attributes('aria-valuenow')).toBe('50')
   })
 
   test('la navigation entre les tâches ne fait aucun nouvel appel API', async () => {
@@ -224,11 +239,11 @@ describe('Historique.vue - navigation, historique, progression et photos', () =>
     await selectionner(wrapper)
     const nbAppels = apiFetch.mock.calls.length
     await wrapper.get('button[aria-label="Tâche suivante"]').trigger('click')
-    expect(wrapper.findAll('.carte-tache')).toHaveLength(1)
-    expect(wrapper.get('.tache-entete h3').text()).toBe('Nettoyer les vestiaires')
+    expect(wrapper.findAll(SEL.carteTache)).toHaveLength(1)
+    expect(wrapper.get(SEL.titreTache).text()).toBe('Nettoyer les vestiaires')
     expect(apiFetch).toHaveBeenCalledTimes(nbAppels)
     await wrapper.get('button[aria-label="Tâche précédente"]').trigger('click')
-    expect(wrapper.get('.tache-entete h3').text()).toBe('Préparer la salle')
+    expect(wrapper.get(SEL.titreTache).text()).toBe('Préparer la salle')
   })
 
   test('le changement de date vide la sélection et recharge la liste', async () => {
@@ -237,9 +252,9 @@ describe('Historique.vue - navigation, historique, progression et photos', () =>
     await wrapper.get('#dateHistorique').setValue('2026-10-23')
     await flushPromises()
     expect(apiFetch).toHaveBeenCalledWith('/historique?date=2026-10-23', { method: 'GET' })
-    expect(wrapper.find('.employe-selectionne-entete').exists()).toBe(false)
-    expect(wrapper.find('.progression-employe').exists()).toBe(false)
-    expect(wrapper.findAll('.carte-tache')).toHaveLength(0)
+    expect(wrapper.find(SEL.enteteEmploye).exists()).toBe(false)
+    expect(wrapper.find(SEL.barreProgression).exists()).toBe(false)
+    expect(wrapper.findAll(SEL.carteTache)).toHaveLength(0)
   })
 
   test('changer d’employé réinitialise la navigation à la première tâche', async () => {
@@ -248,8 +263,8 @@ describe('Historique.vue - navigation, historique, progression et photos', () =>
     await wrapper.get('button[aria-label="Tâche suivante"]').trigger('click')
     await selectionner(wrapper, 1)
     expect(apiFetch).toHaveBeenCalledWith('/historique/8?date=2026-10-22', { method: 'GET' })
-    expect(wrapper.get('.tache-entete h3').text()).toBe('Préparer la salle')
-    expect(wrapper.get('.liste-taches').text()).toContain('Tâche 1 / 2')
+    expect(wrapper.get(SEL.titreTache).text()).toBe('Préparer la salle')
+    expect(wrapper.text()).toContain('Tâche 1 / 2')
   })
 
   test('une réponse obsolète ne remplace pas la sélection la plus récente', async () => {
@@ -264,21 +279,21 @@ describe('Historique.vue - navigation, historique, progression et photos', () =>
       return { data: employes }
     })
     const wrapper = await afficherPage()
-    await wrapper.findAll('.carte-employe')[0].trigger('click')
-    await wrapper.findAll('.carte-employe')[1].trigger('click')
+    await wrapper.findAll(SEL.employe)[0].trigger('click')
+    await wrapper.findAll(SEL.employe)[1].trigger('click')
     await flushPromises()
     resoudrePremier({ data: taches })
     await flushPromises()
-    expect(wrapper.get('.employe-selectionne-entete h2').text()).toContain('Clara')
-    expect(wrapper.get('.tache-entete h3').text()).toBe('Nettoyer les vestiaires')
-    expect(wrapper.get('[role="progressbar"]').attributes('aria-valuenow')).toBe('100')
+    expect(wrapper.get(`${SEL.enteteEmploye} h2`).text()).toContain('Clara')
+    expect(wrapper.get(SEL.titreTache).text()).toBe('Nettoyer les vestiaires')
+    expect(wrapper.get(SEL.barreProgression).attributes('aria-valuenow')).toBe('100')
   })
 
   test('une erreur de liste affiche un état vide plutôt que des données périmées', async () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
     apiFetch.mockRejectedValue(new Error('API indisponible'))
     const wrapper = await afficherPage()
-    expect(wrapper.findAll('.carte-employe')).toHaveLength(0)
+    expect(wrapper.findAll(SEL.employe)).toHaveLength(0)
     expect(wrapper.text()).toContain('Aucun employé en service')
     expect(spy).toHaveBeenCalled()
   })

@@ -1,0 +1,125 @@
+/* Grille de vignettes photo avec nom de fichier et bouton de retrait.
+   Vues : FormScanView, CommentImages. */
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.photo-tile {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  background: var(--color-surface);
+}
+
+.photo-tile__img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  background: var(--color-surface-sunken);
+}
+
+.photo-tile__footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding: var(--space-2);
+  color: var(--color-text-secondary);
+}
+
+.photo-tile__remove {
+  --bs-btn-padding-x: 0.5rem;
+  --bs-btn-padding-y: 0.125rem;
+  flex: none;
+  line-height: 1.2;
+}
+
+.photo-grid--compact {
+  grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
+  gap: 9px;
+}
+
+.photo-tile--overlay {
+  position: relative;
+  min-height: 88px;
+}
+
+.photo-tile--overlay .photo-tile__img {
+  height: 110px;
+  aspect-ratio: auto;
+}
+
+.photo-tile__status {
+  display: grid;
+  place-items: center;
+  height: 88px;
+  padding: var(--space-2);
+  color: var(--color-ink-muted);
+  font-size: var(--font-size-xs);
+  text-align: center;
+}
+
+.photo-tile__overlay-remove {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-ink) 91%, transparent);
+  color: var(--color-on-accent);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.photo-tile__overlay-remove::after {
+  content: "";
+  position: absolute;
+  inset: -9px;
+}
+
+.photo-tile__overlay-remove:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.photo-add {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  margin-top: 9px;
+  padding: 9px 12px;
+  border: 1px dashed var(--color-accent);
+  border-radius: var(--radius-control);
+  color: var(--color-accent-ink);
+  font-size: var(--font-size-md);
+  cursor: pointer;
+}
+
+.photo-add:hover {
+  background: var(--color-accent-wash);
+}
+
+.photo-add:focus-within {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.photo-add:has(input:disabled) {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

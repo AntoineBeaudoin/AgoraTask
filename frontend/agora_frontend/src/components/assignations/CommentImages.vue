@@ -1,7 +1,7 @@
 <template>
-  <div class="comment-images" :data-comment-type="type" :data-comment-id="targetId">
-    <div v-if="images.length" class="comment-images-grid">
-      <div v-for="nom in images" :key="nom" class="comment-image-item">
+  <div class="mt-2" :data-comment-type="type" :data-comment-id="targetId">
+    <div v-if="images.length" class="photo-grid photo-grid--compact">
+      <div v-for="nom in images" :key="nom" class="photo-tile photo-tile--overlay">
         <a
           v-if="sources[nom]"
           :href="sources[nom]"
@@ -9,15 +9,15 @@
           rel="noopener noreferrer"
           :aria-label="`Voir la photo ${nom}`"
         >
-          <img :src="sources[nom]" :alt="`Photo jointe : ${nom}`" loading="lazy" />
+          <img class="photo-tile__img" :src="sources[nom]" :alt="`Photo jointe : ${nom}`" loading="lazy" />
         </a>
-        <span v-else class="comment-image-loading">{{
+        <span v-else class="photo-tile__status">{{
           erreursImages[nom] ? 'Image indisponible' : 'Chargement…'
         }}</span>
         <button
           v-if="editable"
           type="button"
-          class="comment-image-remove"
+          class="photo-tile__overlay-remove"
           :disabled="chargement"
           :aria-label="`Supprimer la photo ${nom}`"
           @click="supprimer(nom)"
@@ -27,10 +27,10 @@
       </div>
     </div>
 
-    <label v-if="editable" class="comment-image-add">
+    <label v-if="editable" class="photo-add">
       <span>{{ chargement ? 'Enregistrement…' : '+ Ajouter des photos' }}</span>
       <input
-        class="comment-image-input"
+        class="visually-hidden"
         type="file"
         name="images"
         accept="image/jpeg,image/png,image/webp"
@@ -39,7 +39,7 @@
         @change="ajouter"
       />
     </label>
-    <small v-if="messageErreur" class="comment-image-error" role="alert">{{ messageErreur }}</small>
+    <small v-if="messageErreur" class="field-error d-block mt-1" role="alert">{{ messageErreur }}</small>
   </div>
 </template>
 
@@ -169,71 +169,3 @@ async function supprimer(nom) {
   }
 }
 </script>
-
-<style scoped>
-.comment-images {
-  margin-top: 9px;
-}
-.comment-images-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
-  gap: 9px;
-}
-.comment-image-item {
-  position: relative;
-  border: 1px solid #dee2e6;
-  border-radius: 9px;
-  overflow: hidden;
-  min-height: 88px;
-}
-.comment-image-item img {
-  width: 100%;
-  height: 110px;
-  display: block;
-  object-fit: cover;
-}
-.comment-image-loading {
-  display: grid;
-  place-items: center;
-  height: 88px;
-  padding: 8px;
-  font-size: 0.8rem;
-  color: #6c757d;
-}
-.comment-image-remove {
-  position: absolute;
-  right: 5px;
-  top: 5px;
-  border: 0;
-  background: #212529e8;
-  color: white;
-  border-radius: 50%;
-  width: 26px;
-  height: 26px;
-  cursor: pointer;
-  font-size: 20px;
-  line-height: 1;
-}
-.comment-image-add {
-  display: inline-flex;
-  align-items: center;
-  border: 1px dashed #198754;
-  border-radius: 8px;
-  padding: 9px 12px;
-  margin-top: 9px;
-  color: #146c43;
-  cursor: pointer;
-  font-size: 0.88rem;
-}
-.comment-image-input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-}
-.comment-image-error {
-  display: block;
-  margin-top: 5px;
-  color: #b02a37;
-}
-</style>

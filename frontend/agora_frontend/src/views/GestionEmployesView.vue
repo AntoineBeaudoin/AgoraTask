@@ -1,21 +1,23 @@
 <template>
-  <main class="gestion-container">
+  <main class="page">
     <header class="page-header">
-      <div class="page-heading">
+      <div class="page-header__text">
         <h1>Gestion des utilisateurs</h1>
 
         <p>Gérez les comptes, les rôles et l'accès des employés.</p>
       </div>
 
-      <button class="create-user-btn" @click="toggleCreateForm">
-        {{ showCreateForm ? 'Fermer' : '+ Créer un compte' }}
-      </button>
+      <div class="page-header__actions">
+        <button class="btn btn-primary" @click="toggleCreateForm">
+          {{ showCreateForm ? 'Fermer' : '+ Créer un compte' }}
+        </button>
+      </div>
     </header>
 
     <EditPasswordModal />
 
-    <div v-if="showCreateForm" class="create-user-card">
-      <div class="create-form-header">
+    <div v-if="showCreateForm" class="panel panel--padded mb-5">
+      <div class="section-heading">
         <h2>Créer un compte</h2>
 
         <p>Ajoutez un nouvel utilisateur et attribuez-lui un rôle.</p>
@@ -72,7 +74,7 @@
             </span>
           </div>
 
-          <div class="form-field full-width">
+          <div class="form-field form-field--full">
             <label for="mdp"> Mot de passe </label>
 
             <input id="mdp" v-model="newUser.mdp" type="password" placeholder="Mot de passe initial"
@@ -82,70 +84,70 @@
               {{ createErrors.mdp }}
             </span>
 
-            <span v-else class="password-help">
+            <span v-else class="field-hint">
               Minimum 8 caractères avec majuscule, minuscule, chiffre et caractère spécial.
             </span>
           </div>
         </div>
 
-        <div v-if="createErrors.general" class="general-error">
+        <div v-if="createErrors.general" class="form-alert">
           {{ createErrors.general }}
         </div>
 
-        <div class="create-actions">
-          <button type="button" class="cancel-create-btn" @click="toggleCreateForm">Annuler</button>
+        <div class="form-actions">
+          <button type="button" class="btn btn-outline-secondary" @click="toggleCreateForm">Annuler</button>
 
-          <button type="submit" class="submit-create-btn">Créer le compte</button>
+          <button type="submit" class="btn btn-primary">Créer le compte</button>
         </div>
       </form>
     </div>
 
-    <div class="status-filters">
-      <button class="status-filter-btn" :class="{ active: displayTitle === 'Employés actifs' }" @click="LoadUsers">
+    <div class="filter-tabs">
+      <button class="filter-tab" :class="{ 'is-active': displayTitle === 'Employés actifs' }" @click="LoadUsers">
         Employés actifs
       </button>
 
-      <button class="status-filter-btn" :class="{ active: displayTitle === 'Employés archivés' }"
+      <button class="filter-tab" :class="{ 'is-active': displayTitle === 'Employés archivés' }"
         @click="ArchivedUsers">
         Employés archivés
       </button>
 
-      <button class="status-filter-btn" :class="{ active: displayTitle === 'Tous les employés' }" @click="allUsers">
+      <button class="filter-tab" :class="{ 'is-active': displayTitle === 'Tous les employés' }" @click="allUsers">
         Tous les employés
       </button>
     </div>
 
-    <section class="employees-card">
-      <div class="card-header">
+    <section class="panel">
+      <div class="panel-header">
         <div>
           <h2>{{ displayTitle }}</h2>
 
-          <p class="card-subtitle">
+          <p class="panel-subtitle">
             Gérez les utilisateurs correspondant aux filtres sélectionnés.
           </p>
         </div>
 
-        <div class="employee-count">{{ displayedUsers.length }} résultat(s)</div>
+        <div class="result-count">{{ displayedUsers.length }} résultat(s)</div>
       </div>
 
-      <div class="role-filters">
-        <span class="role-label"> Filtrer par rôle : </span>
+      <div class="panel-toolbar">
+        <span class="filter-label"> Filtrer par rôle : </span>
 
-        <button class="role-filter-btn" :class="{ active: displayedRole === 'all' }" @click="filterUsersByRole('all')">
+        <button class="filter-chip" :class="{ 'is-active': displayedRole === 'all' }" @click="filterUsersByRole('all')">
           Tous
         </button>
 
-        <button class="role-filter-btn" :class="{ active: displayedRole === 'administrateur' }"
+        <button class="filter-chip" :class="{ 'is-active': displayedRole === 'administrateur' }"
           @click="filterUsersByRole('administrateur')">
           Administrateurs
         </button>
 
-        <button class="role-filter-btn" :class="{ active: displayedRole === 'coordonnateur' }"
+        <button class="filter-chip" :class="{ 'is-active': displayedRole === 'coordonnateur' }"
           @click="filterUsersByRole('coordonnateur')">
           Coordonnateurs
         </button>
 
-        <button class="role-filter-btn" :class="{ active: displayedRole === 'personnel_de_terrain' }"
+        <button class="filter-chip" :class="{ 'is-active': displayedRole === 'personnel_de_terrain' }"
           @click="filterUsersByRole('personnel_de_terrain')">
           Personnel de terrain
         </button>
@@ -155,8 +157,8 @@
         Aucun employé ne correspond aux filtres sélectionnés.
       </div>
 
-      <div v-else class="table-wrapper">
-        <table class="employees-table">
+      <div v-else class="table-scroll">
+        <table class="data-table data-table--wide">
           <thead>
             <tr>
               <th>Nom</th>
@@ -172,99 +174,102 @@
 
           <tbody>
             <template v-for="user in displayedUsers" :key="user.id">
-            <tr>
-              <td class="user-name">
-                {{ user.nom }}
-              </td>
+              <tr :class="{ 'data-table__row--grouped': hasActivityRow(user) }">
+                <td class="data-table__primary">
+                  {{ user.nom }}
+                </td>
 
-              <td>
-                {{ user.prenom }}
-              </td>
+                <td>
+                  {{ user.prenom }}
+                </td>
 
-              <!-- COURRIEL -->
-              <td class="user-email">
-                {{ user.courriel }}
-              </td>
+                <!-- COURRIEL -->
+                <td class="data-table__muted">
+                  {{ user.courriel }}
+                </td>
 
-              <td>
-                <div class="role-editor">
-                   <button class="btn btn-success rounded-5 confirm-role-btn" @click="editPasswordUser(user.id)">
-                    Modifier le mot de passe
+                <td>
+                  <div class="inline-controls">
+                    <button class="btn btn-success btn-sm" @click="editPasswordUser(user.id)">
+                      Modifier le mot de passe
+                    </button>
+                  </div>
+                </td>
+
+                <td>
+                  <div class="inline-controls">
+                    <select v-model="pendingRoles[user.id]" class="control control--compact"
+                      :disabled="user.IsArchived || authStore.isConnectedUser(user.courriel) || savingUsers[user.id]"
+                      @change="changerRole(user)">
+                      <option value="administrateur">Administrateur</option>
+                      <option value="coordonnateur">Coordonnateur</option>
+                      <option value="personnel_de_terrain">Personnel de terrain</option>
+                    </select>
+                  </div>
+                </td>
+
+                <td>
+                  <div class="inline-controls">
+                    <select
+                      v-if="user.role === 'personnel_de_terrain' || pendingRoles[user.id] === 'personnel_de_terrain'"
+                      v-model="pendingPostes[user.id]" class="control control--compact"
+                      :disabled="user.IsArchived || savingUsers[user.id]"
+                      @change="changerPoste(user)">
+                      <option value="">Aucun Poste</option>
+
+                      <option v-for="poste in displayedPostes" :key="poste.id" :value="String(poste.id)">
+                        {{ poste.nom }}
+                      </option>
+                    </select>
+
+                    <span v-else class="muted">Non-disponible</span>
+
+                    <span v-if="saveErrors[user.id]" class="field-error" role="alert">
+                      {{ saveErrors[user.id] }}
+                    </span>
+                  </div>
+                </td>
+
+                <td>
+                  <span v-if="!user.IsArchived" class="status-badge status-badge--success"> Actif </span>
+
+                  <span v-else class="status-badge"> Archivé </span>
+                </td>
+
+                <td>
+                  <button v-if="!user.IsArchived" class="btn btn-outline-danger btn-sm"
+                    @click="archiveUser(user.id, true)">
+                    Archiver
                   </button>
-                </div>
-              </td>
 
-              <td>
-                <div class="role-editor">
-                  <select v-model="pendingRoles[user.id]" class="role-select"
-                    :disabled="user.IsArchived || authStore.isConnectedUser(user.courriel) || savingUsers[user.id]"
-                    @change="changerRole(user)">
-                    <option value="administrateur">Administrateur</option>
-                    <option value="coordonnateur">Coordonnateur</option>
-                    <option value="personnel_de_terrain">Personnel de terrain</option>
-                  </select>
-                </div>
-              </td>
+                  <button v-else class="btn btn-outline-success btn-sm" @click="archiveUser(user.id, false)">
+                    Réactiver
+                  </button>
+                </td>
+              </tr>
 
-              <td>
-                <div class="role-editor">
-                  <select
-                    v-if="user.role === 'personnel_de_terrain' || pendingRoles[user.id] === 'personnel_de_terrain'"
-                    v-model="pendingPostes[user.id]" class="role-select"
-                    :disabled="user.IsArchived || savingUsers[user.id]"
-                    @change="changerPoste(user)">
-                    <option value="">Aucun Poste</option>
-
-                    <option v-for="poste in displayedPostes" :key="poste.id" :value="String(poste.id)">
-                      {{ poste.nom }}
-                    </option>
-                  </select>
-
-                  <p v-else>Non-disponible</p>
-
-                  <p v-if="saveErrors[user.id]" class="field-error">
-                    {{ saveErrors[user.id] }}
-                  </p>
-                </div>
-              </td>
-
-              <td>
-                <span v-if="!user.IsArchived" class="status-badge active-status"> Actif </span>
-
-                <span v-else class="status-badge archived-status"> Archivé </span>
-              </td>
-
-              <td>
-                <button v-if="!user.IsArchived" class="action-btn archive-btn" @click="archiveUser(user.id, true)">
-                  Archiver
-                </button>
-
-                <button v-else class="action-btn restore-btn" @click="archiveUser(user.id, false)">
-                  Réactiver
-                </button>
-              </td>
-            </tr>
-            <tr v-if="user.role === 'personnel_de_terrain' && !user.IsArchived" class="activity-table-row">
-              <td colspan="8">
-                <div class="activity-strip">
-                  <strong>Journées d'activité :</strong>
-                  <label v-for="jour in JOURS_ACTIVITE" :key="jour" class="activity-day">
-                    <input type="checkbox"
-                      :checked="Boolean(planningStore.activites.value?.[Number(user.id)]?.[jour])"
-                      :disabled="Boolean(savingUsers[user.id])"
-                      @change="changerJour(user, jour, $event)" />
-                    <span>{{ jour.slice(0, 3).charAt(0).toUpperCase() + jour.slice(1, 3) }}</span>
-                  </label>
-                </div>
-              </td>
-            </tr>
-          </template>
+              <tr v-if="hasActivityRow(user)" class="data-table__subrow">
+                <td colspan="8">
+                  <div class="activity-strip" role="group" :aria-label="`Journées d'activité de ${user.prenom} ${user.nom}`">
+                    <span class="activity-strip__label">Journées d'activité :</span>
+                    <label v-for="jour in JOURS_ACTIVITE" :key="jour" class="activity-strip__day">
+                      <input type="checkbox"
+                        :checked="Boolean(planningStore.activites.value?.[Number(user.id)]?.[jour])"
+                        :disabled="Boolean(savingUsers[user.id])"
+                        @change="changerJour(user, jour, $event)" />
+                      <span>{{ jour.slice(0, 3).charAt(0).toUpperCase() + jour.slice(1, 3) }}</span>
+                    </label>
+                  </div>
+                </td>
+              </tr>
+            </template>
           </tbody>
         </table>
       </div>
     </section>
   </main>
 </template>
+
 <script setup>
 import { ref } from 'vue'
 import { onMounted, reactive } from 'vue'
@@ -296,16 +301,13 @@ onMounted(() => {
 
 async function LoadPostes() {
   try {
-    await posteStore.loadPostes('/poste/list', true, false);
+    await posteStore.loadPostes('/poste/list', true, false)
 
-    const postes = posteStore.postes;
-    displayedPostes.value = Array.isArray(postes) ? postes : [];
+    const postes = posteStore.postes
+    displayedPostes.value = Array.isArray(postes) ? postes : []
   } catch (error) {
-    console.error(
-      'Erreur lors du chargement des postes de travail :',
-      error
-    );
-    displayedPostes.value = [];
+    console.error('Erreur lors du chargement des postes de travail :', error)
+    displayedPostes.value = []
   }
 }
 
@@ -318,8 +320,7 @@ async function LoadEmployeePostes(users) {
         user.posteId = null
       }
 
-      pendingPostes.value[user.id] =
-        user.posteId == null ? '' : String(user.posteId)
+      pendingPostes.value[user.id] = user.posteId == null ? '' : String(user.posteId)
     })
   )
 }
@@ -371,7 +372,6 @@ async function allUsers() {
     console.error('Erreur lors du chargement des utilisateurs :', error)
   }
 }
-
 
 // Chaque sélecteur déclenche une seule mutation ; on restaure la valeur en cas d'échec.
 async function changerRole(user) {
@@ -438,7 +438,8 @@ async function editPasswordUser(userId) {
 }
 
 async function archiveUser(userId, IsArchived) {
-  planningStore.archiverCompte(userId, IsArchived)
+  planningStore
+    .archiverCompte(userId, IsArchived)
     .then((data) => {
       console.log('Utilisateur archivé avec succès :', data)
       LoadUsers()
@@ -452,9 +453,7 @@ function ApplyRoleFilter() {
   if (displayedRole.value === 'all') {
     displayedUsers.value = loadedUsers.value
   } else {
-    displayedUsers.value = loadedUsers.value.filter(
-      (user) => user.role === displayedRole.value
-    )
+    displayedUsers.value = loadedUsers.value.filter((user) => user.role === displayedRole.value)
   }
 
   loadedUsers.value.forEach((user) => {
@@ -462,10 +461,15 @@ function ApplyRoleFilter() {
   })
 }
 
+function hasActivityRow(user) {
+  return user.role === 'personnel_de_terrain' && !user.IsArchived
+}
+
 function filterUsersByRole(role) {
   displayedRole.value = role
   ApplyRoleFilter()
 }
+
 // ===============================
 // CRÉATION D'UN COMPTE
 // ===============================
@@ -544,7 +548,6 @@ function validateCreateForm() {
 
     if (!emailRegex.test(newUser.value.courriel)) {
       createErrors.courriel = 'Veuillez entrer une adresse courriel valide.'
-
       isValid = false
     }
   }
@@ -559,7 +562,6 @@ function validateCreateForm() {
     if (!mdpRegex.test(newUser.value.mdp)) {
       createErrors.mdp =
         'Minimum 8 caractères, avec une majuscule, une minuscule, un chiffre et un caractère spécial.'
-
       isValid = false
     }
   }
@@ -580,30 +582,25 @@ function createAccount() {
     return
   }
 
-  planningStore.creerCompte({ ...newUser.value })
+  planningStore
+    .creerCompte({ ...newUser.value })
     .then((data) => {
       if (data.status !== 201) {
-        createErrors.general =
-          data.status + ' : ' + data.message || 'Impossible de créer le compte.'
-
+        createErrors.general = data.message
+          ? `${data.status} : ${data.message}`
+          : 'Impossible de créer le compte.'
         return
       }
 
       console.log('Compte créé :', data)
 
       resetCreateForm()
-
       LoadUsers()
-
       showCreateForm.value = false
     })
-
     .catch((error) => {
       console.error('Erreur lors de la création du compte :', error)
-
       createErrors.general = 'Une erreur est survenue lors de la création du compte.'
     })
 }
 </script>
-<style scoped src="../assets/employes.css"></style>
-<style scoped src="../assets/employeeActivity.css"></style>
