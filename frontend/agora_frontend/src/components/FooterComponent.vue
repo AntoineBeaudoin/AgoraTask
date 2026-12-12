@@ -13,7 +13,9 @@
           <h3 class="h6 text-uppercase text-secondary fw-semibold mb-2">Navigation</h3>
           <ul class="list-unstyled mb-0 small">
             <li class="mb-1">
-              <RouterLink to="/" class="footer-link text-decoration-none">Accueil</RouterLink>
+              <RouterLink :to="homeRoute" class="footer-link text-decoration-none" data-testid="footer-home-link">
+                Accueil
+              </RouterLink>
             </li>
             <li class="mb-1">
               <RouterLink to="/about" class="footer-link text-decoration-none">À propos</RouterLink>
@@ -43,6 +45,11 @@
                 @click="openDocModal(docs.employee)">
                 Aperçu
               </button>
+              <a :href="docs.employee.externalUrl" target="_blank" rel="noopener noreferrer" class="text-light"
+                aria-label="Ouvrir la documentation employé dans un nouvel onglet" title="Ouvrir dans un nouvel onglet"
+                data-testid="doc-employee-external-icon">
+                <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
+              </a>
             </li>
 
             <li v-if="isAdmin" class="mb-2 d-flex flex-wrap align-items-center gap-2" data-testid="doc-admin-item">
@@ -54,6 +61,11 @@
                 @click="openDocModal(docs.admin)">
                 Aperçu
               </button>
+              <a :href="docs.admin.externalUrl" target="_blank" rel="noopener noreferrer" class="text-warning"
+                aria-label="Ouvrir la documentation administrateur dans un nouvel onglet"
+                title="Ouvrir dans un nouvel onglet" data-testid="doc-admin-external-icon">
+                <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
+              </a>
             </li>
           </ul>
         </div>
@@ -95,6 +107,20 @@ if (route) {
 
 const role = computed(() => authStore.getRole())
 const isAdmin = computed(() => role.value === 'administrateur')
+
+const homeRoute = computed(() => {
+  if (!isAuthenticated.value) return '/login'
+  switch (role.value) {
+    case 'administrateur':
+      return '/admin'
+    case 'coordonnateur':
+      return '/coordo'
+    case 'personnel_de_terrain':
+      return '/employe'
+    default:
+      return '/login'
+  }
+})
 
 const portalRoute = computed(() => {
   switch (role.value) {

@@ -842,8 +842,24 @@
   object-fit: contain;
 }
 
-@media print{
-  nav *{
-    display: none;
+.footer-link {
+  color: #dee2e6;
+  transition: color 0.15s ease-in-out;
+}
+
+.footer-link:hover {
+  color: #f8c102;
+}
+
+.doc-iframe {
+  height: 75vh;
+  min-height: 400px;
+}
+
+@media print {
+  nav *,
+  footer,
+  .app-footer {
+    display: none !important;
   }
 }
