@@ -3,36 +3,42 @@
    Vues : toutes. */
 :root {
   /* Texte */
-  --color-ink: #212529;
-  --color-text: #343a40;
-  --color-text-secondary: #495057;
-  --color-ink-muted: #6c757d;
+  --color-ink: #1d1b3b;
+  --color-text: #2f2d4d;
+  --color-text-secondary: #4a4866;
+  --color-ink-muted: #6a6985;
 
   /* Surfaces */
-  --color-canvas: #f5f6f8;
+  --color-canvas: #f4f6fb;
   --color-surface: #ffffff;
-  --color-surface-sunken: #f8f9fa;
-  --color-surface-hover: #f1f3f5;
+  --color-surface-sunken: #f8f9fc;
+  --color-surface-hover: #eef1f8;
 
   /* Bordures */
-  --color-border: #e1e5e8;
-  --color-border-control: #ced4da;
-  --color-border-subtle: #eeeeee;
+  --color-border: #e2e6f0;
+  --color-border-control: #c9cfdf;
+  --color-border-subtle: #eceff6;
 
-  /* Action principale : boutons foncés */
-  --color-action: #212529;
-  --color-action-hover: #343a40;
+  /* Action principale */
+  --color-action: #312783;
+  --color-action-hover: #281f6b;
   --color-on-action: #ffffff;
 
-  /* Accent : filtres actifs, confirmation, focus des champs */
-  --color-accent: #198754;
-  --color-accent-hover: #157347;
-  --color-accent-soft: #d1e7dd;
-  --color-accent-ink: #0f5132;
-  --color-accent-wash: #f0fff5;
-  --color-accent-border: #b2dfc6;
-  --color-accent-ring: rgba(25, 135, 84, 0.25);
+  /* Accent */
+  --color-accent: #0069b4;
+  --color-accent-hover: #00548f;
+  --color-accent-soft: #d6eaf7;
+  --color-accent-ink: #004a80;
+  --color-accent-wash: #f0f8fd;
+  --color-accent-border: #a9d3ee;
+  --color-accent-ring: rgba(0, 105, 180, 0.25);
   --color-on-accent: #ffffff;
+
+  --color-info: #00abd2;
+  --color-info-hover: #0097ba;
+  --color-highlight: #ffd500;
+  --color-highlight-hover: #e6bf00;
+  --color-brand-plum: #850f66;
 
   /* Danger */
   --color-danger: #dc3545;
@@ -45,18 +51,18 @@
   --color-danger-ring: rgba(220, 53, 69, 0.25);
 
   /* États neutres et avertissement */
-  --color-warning-soft: #fff3cd;
-  --color-warning-border: #ffe69c;
-  --color-warning-ink: #765b1d;
-  --color-neutral-soft: #e9ecef;
-  --color-neutral-ink: #495057;
+  --color-warning-soft: #fff4b8;
+  --color-warning-border: #ffe14d;
+  --color-warning-ink: #5c4a00;
+  --color-neutral-soft: #e8ebf3;
+  --color-neutral-ink: #4a4d66;
 
-  --color-focus: #0d6efd;
-  --color-overlay: rgba(0, 0, 0, 0.45);
+  --color-focus: #0069b4;
+  --color-overlay: rgba(29, 27, 59, 0.45);
 
   /* Typographie */
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
-    "Noto Sans", "Liberation Sans", Arial, sans-serif;
+--font-sans: "Gordita", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+  "Noto Sans", "Liberation Sans", Arial, sans-serif;
   --font-size-xs: 0.75rem;
   --font-size-sm: 0.8125rem;
   --font-size-md: 0.875rem;

@@ -1,4 +1,6 @@
 /* Point d'entrée des styles globaux.*/
+@import './styles/fonts.css';
+@import './styles/tokens.css';
 @import './styles/tokens.css';
 @import './styles/base.css';
 @import './styles/theme.css';
@@ -24,6 +26,7 @@
 @import './styles/components/summary-strip.css';
 @import './styles/components/week-nav.css';
 @import './styles/components/photo-grid.css';
+@import './styles/components/hero.css';
 @import './styles/components/doc-viewer.css';
 
 

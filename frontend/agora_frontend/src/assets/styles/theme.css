@@ -4,20 +4,26 @@
 :root {
   --bs-body-font-family: var(--font-sans);
   --bs-body-color: var(--color-ink);
-  --bs-body-color-rgb: 33, 37, 41;
+  --bs-body-color-rgb: 29, 27, 59;
   --bs-body-bg: var(--color-canvas);
-  --bs-body-bg-rgb: 245, 246, 248;
+  --bs-body-bg-rgb: 244, 246, 251;
   --bs-border-color: var(--color-border);
   --bs-border-radius: var(--radius-control);
   --bs-border-radius-lg: var(--radius-dialog);
 
   --bs-primary: var(--color-action);
-  --bs-primary-rgb: 33, 37, 41;
-  --bs-dark-rgb: 33, 37, 41;
+  --bs-primary-rgb: 49, 39, 131;
+  --bs-dark-rgb: 29, 27, 59;
   --bs-success: var(--color-accent);
-  --bs-success-rgb: 25, 135, 84;
+  --bs-success-rgb: 0, 105, 180;
+  --bs-info: var(--color-info);
+  --bs-info-rgb: 0, 171, 210;
+  --bs-warning: var(--color-highlight);
+  --bs-warning-rgb: 255, 213, 0;
   --bs-danger: var(--color-danger);
   --bs-danger-rgb: 220, 53, 69;
+  --bs-link-color-rgb: 0, 105, 180;
+  --bs-link-hover-color-rgb: 0, 84, 143;
 }
 
 /* ---------- Boutons ---------- */
@@ -65,6 +71,30 @@
   --bs-btn-disabled-bg: var(--color-action);
   --bs-btn-disabled-border-color: var(--color-action);
   --bs-btn-disabled-color: var(--color-on-action);
+}
+
+.btn-info {
+  --bs-btn-bg: var(--color-info);
+  --bs-btn-border-color: var(--color-info);
+  --bs-btn-color: var(--color-ink);
+  --bs-btn-hover-bg: var(--color-info-hover);
+  --bs-btn-hover-border-color: var(--color-info-hover);
+  --bs-btn-hover-color: var(--color-ink);
+  --bs-btn-active-bg: var(--color-info-hover);
+  --bs-btn-active-border-color: var(--color-info-hover);
+  --bs-btn-active-color: var(--color-ink);
+}
+
+.btn-warning {
+  --bs-btn-bg: var(--color-highlight);
+  --bs-btn-border-color: var(--color-highlight);
+  --bs-btn-color: var(--color-ink);
+  --bs-btn-hover-bg: var(--color-highlight-hover);
+  --bs-btn-hover-border-color: var(--color-highlight-hover);
+  --bs-btn-hover-color: var(--color-ink);
+  --bs-btn-active-bg: var(--color-highlight-hover);
+  --bs-btn-active-border-color: var(--color-highlight-hover);
+  --bs-btn-active-color: var(--color-ink);
 }
 
 .btn-success {
