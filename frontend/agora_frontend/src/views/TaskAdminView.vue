@@ -24,14 +24,32 @@
           <p class="card-text text-secondary mb-3 text-break">{{ task.description }}</p>
           <div class="d-flex flex-wrap gap-2">
             <button @click="updateTask(task.id)" class="btn btn-primary">Modifier la tâche</button>
-            <button @click="duplicateTask(task.id)" v-bind:id="task.id" class="btn btn-outline-secondary">Dupliquer</button>
-            <button @click="deleteTask(task.id)" class="btn btn-danger">Supprimer</button>
+            <button @click="duplicateTask(task.id)" v-bind:id="task.id"
+              class="btn btn-outline-secondary">Dupliquer</button>
+            <button @click="taskToDelete = task" class="btn btn-danger">Supprimer</button>
             <button @click="taskDetails(task.id)" class="btn btn-info">Détails</button>
           </div>
         </div>
       </div>
     </div>
     <p v-else class="text-center text-muted">Aucune tâche ne correspond à votre recherche.</p>
+    <div v-if="taskToDelete" class="dialog-overlay" @click.self="taskToDelete = null">
+      <div class="dialog">
+        <h2>Confirmer la suppression</h2>
+        <p>
+          Voulez-vous vraiment supprimer la tâche
+          <strong>{{ taskToDelete.title }}</strong> ?
+        </p>
+        <div class="dialog-actions">
+          <button class="btn btn-outline-secondary" @click="taskToDelete = null">
+            Annuler
+          </button>
+          <button class="btn btn-danger" @click="confirmDeleteTask">
+            Supprimer
+          </button>
+        </div>
+      </div>
+    </div>
   </section>
 </template>
 
@@ -48,9 +66,12 @@ const taskStore = useTaskStore()
 const modalStore = useModalStore()
 let motCle = ref('')
 let tasksDisplayed = ref([])
+const taskToDelete = ref(null)
+
 watch(motCle, () => {
   filterTasks()
 })
+
 function filterTasks() {
   if (motCle.value.trim() !== '') {
     tasksDisplayed.value = taskStore.tasks.filter((task) =>
@@ -66,9 +87,20 @@ onMounted(async () => {
   tasksDisplayed.value = taskStore.tasks
 })
 
-async function deleteTask(id) {
-  taskStore.deleteTask(id);
-  filterTasks();
+async function confirmDeleteTask() {
+  if (!taskToDelete.value) return;
+
+  const taskId = taskToDelete.value.id;
+
+  try {
+    await taskStore.deleteTask(taskId);
+
+    taskToDelete.value = null;
+
+    filterTasks();
+  } catch (error) {
+    console.error("Erreur lors de la suppression de la tâche :", error);
+  }
 }
 
 async function updateTask(id) {
