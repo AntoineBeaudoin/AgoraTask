@@ -1,13 +1,38 @@
 <!DOCTYPE html>
 <html lang="">
   <head>
-    <meta charset="UTF-8">
-    <link rel="icon" href="/AgoraTask/assets/favicon-CHCS9Mx5.ico">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8" />
+    <link rel="icon" href="/AgoraTask/assets/favicon-CHCS9Mx5.ico" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <script>
+      ;(function (location) {
+        if (location.search[1] === '/') {
+          const decoded = location.search
+            .slice(1)
+            .split('&')
+            .map(function (part) {
+              return part.replace(/~and~/g, '&')
+            })
+            .join('?')
+
+          window.history.replaceState(
+            null,
+            null,
+            location.pathname.slice(0, -1) + decoded + location.hash,
+          )
+        }
+      })(window.location)
+    </script>
+
     <title>Vite App</title>
-    <script type="module" crossorigin src="/AgoraTask/assets/index-C6OMP0Me.js"></script>
-    <link rel="modulepreload" crossorigin href="/AgoraTask/assets/runtime-core.esm-bundler-CjSx18QL.js">
-    <link rel="stylesheet" crossorigin href="/AgoraTask/assets/index-jgEonPYt.css">
+    <script type="module" crossorigin src="/AgoraTask/assets/index-Br5pETFN.js"></script>
+    <link rel="modulepreload" crossorigin href="/AgoraTask/assets/runtime-core.esm-bundler-Xm3Owch6.js">
+    <link rel="modulepreload" crossorigin href="/AgoraTask/assets/pinia-Ch4GKZ9b.js">
+    <link rel="modulepreload" crossorigin href="/AgoraTask/assets/useApi-BPuI6ZR9-xw99yw6V.js">
+    <link rel="modulepreload" crossorigin href="/AgoraTask/assets/api-DbvCkezS.js">
+    <link rel="modulepreload" crossorigin href="/AgoraTask/assets/auth-BSPF1ahl.js">
+    <link rel="stylesheet" crossorigin href="/AgoraTask/assets/index-BUwPhqtd.css">
   </head>
   <body>
     <div id="app"></div>
