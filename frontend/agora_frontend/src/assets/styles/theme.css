@@ -208,6 +208,11 @@
   border-color: var(--color-accent);
 }
 
+.form-check-input[type="checkbox"]:indeterminate {
+  background-color: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
 .progress {
   --bs-progress-height: 12px;
   --bs-progress-bg: var(--color-neutral-soft);

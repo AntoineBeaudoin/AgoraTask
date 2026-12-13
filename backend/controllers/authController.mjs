@@ -2,6 +2,7 @@ import Compte from "../models/compte.mjs";
 import jwt from "jsonwebtoken";
 import dotenv from "dotenv";
 import bcrypt from "bcrypt";
+import { createHttpError } from '../utils/httpError.mjs';
 
 dotenv.config();
 
@@ -33,6 +34,19 @@ const validatePassword = (password) => {
 export async function createUser(req, res, next) {
   const { nom, prenom, courriel, mdp, role } = req.body;
   try {
+
+    const userFound = await Compte.findOne(
+      {
+        where: {
+          courriel: courriel
+        }
+      }
+    );
+
+    if (userFound){
+      throw createHttpError(409, "Un compte avec le même courriel existe déjà.");
+    }
+    
     let hashedPassword = await bcrypt.hash(mdp, 15);
     let user = Compte.build({
       prenom: prenom,
