@@ -1,0 +1,121 @@
+/* Panneaux blancs (.panel) et leurs parties : en-tête, barre d'outils, corps, compteur,
+   titre de section, et zones en retrait .inset / .inset--accent.
+   Vues : GestionEmployes, GestionAssignations, HistoriqueView, FormScanView. */
+.panel {
+  overflow: visible;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+}
+
+.panel--clip {
+  overflow: hidden;
+}
+
+.panel--padded {
+  padding: var(--space-5);
+}
+
+.panel + .panel {
+  margin-top: var(--space-5);
+}
+
+.split > .panel + .panel {
+  margin-top: 0;
+}
+
+.panel--tall {
+  min-height: 560px;
+}
+
+.panel-body {
+  padding: 20px 26px 26px;
+}
+
+.inset {
+  padding: var(--space-3);
+  border-radius: var(--radius-button);
+  background: var(--color-surface-sunken);
+}
+
+.inset--accent {
+  border: 1px solid var(--color-accent-border);
+  background: var(--color-accent-wash);
+}
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-6);
+  padding: 27px 26px 24px;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.panel-header h2 {
+  margin: 0 0 7px;
+}
+
+.panel-subtitle {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--font-size-sm);
+}
+
+.result-count {
+  flex-shrink: 0;
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-hover);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.panel-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  padding: 20px 26px;
+  background: var(--color-surface-sunken);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.section-heading {
+  margin-bottom: 26px;
+}
+
+.section-heading h2 {
+  margin: 0 0 7px;
+}
+
+.section-heading p {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--font-size-md);
+}
+
+@media (max-width: 850px) {
+  .panel--tall {
+    min-height: 300px;
+  }
+}
+
+@media (max-width: 700px) {
+  .panel-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .panel-toolbar {
+    align-items: flex-start;
+  }
+
+  .panel-toolbar .filter-label {
+    width: 100%;
+    margin-bottom: 4px;
+  }
+}

@@ -6,4 +6,9 @@ const router = express.Router();
 
 router.get("/", isConnected, historiqueController.getEmployeEnService);
 router.get("/:compteId", isConnected, historiqueController.getEmployeTaches);
+router.get(
+  "/history/:compteId",
+  isConnected,
+  historiqueController.getHistoryDay,
+);
 export default router;

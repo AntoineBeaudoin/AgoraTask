@@ -1,0 +1,96 @@
+/* Variables de design partagées : couleurs, typographie, espacements, rayons, ombres.
+   Toutes les autres feuilles utilisent ces variables ; on ne met pas de couleur en dur ailleurs.
+   Vues : toutes. */
+:root {
+  /* Texte */
+  --color-ink: #1d1b3b;
+  --color-text: #2f2d4d;
+  --color-text-secondary: #4a4866;
+  --color-ink-muted: #6a6985;
+
+  /* Surfaces */
+  --color-canvas: #f4f6fb;
+  --color-surface: #ffffff;
+  --color-surface-sunken: #f8f9fc;
+  --color-surface-hover: #eef1f8;
+
+  /* Bordures */
+  --color-border: #e2e6f0;
+  --color-border-control: #c9cfdf;
+  --color-border-subtle: #eceff6;
+
+  /* Action principale */
+  --color-action: #312783;
+  --color-action-hover: #281f6b;
+  --color-on-action: #ffffff;
+
+  /* Accent */
+  --color-accent: #0069b4;
+  --color-accent-hover: #00548f;
+  --color-accent-soft: #d6eaf7;
+  --color-accent-ink: #004a80;
+  --color-accent-wash: #f0f8fd;
+  --color-accent-border: #a9d3ee;
+  --color-accent-ring: rgba(0, 105, 180, 0.25);
+  --color-on-accent: #ffffff;
+
+  --color-info: #00abd2;
+  --color-info-hover: #0097ba;
+  --color-highlight: #ffd500;
+  --color-highlight-hover: #e6bf00;
+  --color-brand-plum: #850f66;
+
+  /* Danger */
+  --color-danger: #dc3545;
+  --color-danger-hover: #bb2d3b;
+  --color-danger-soft: #f8d7da;
+  --color-danger-border: #f1aeb5;
+  --color-danger-ink: #842029;
+  --color-danger-text: #b02a37;
+  --color-danger-wash: #fffafa;
+  --color-danger-ring: rgba(220, 53, 69, 0.25);
+
+  /* États neutres et avertissement */
+  --color-warning-soft: #fff4b8;
+  --color-warning-border: #ffe14d;
+  --color-warning-ink: #5c4a00;
+  --color-neutral-soft: #e8ebf3;
+  --color-neutral-ink: #4a4d66;
+
+  --color-focus: #0069b4;
+  --color-overlay: rgba(29, 27, 59, 0.45);
+
+  /* Typographie */
+--font-sans: "Gordita", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+  "Noto Sans", "Liberation Sans", Arial, sans-serif;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.8125rem;
+  --font-size-md: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.375rem;
+
+  /* Espacement */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  /* Formes */
+  --radius-control: 7px;
+  --radius-button: 8px;
+  --radius-dialog: 12px;
+  --radius-panel: 14px;
+  --radius-pill: 999px;
+
+  /* Élévation */
+  --shadow-panel: 0 4px 18px rgba(0, 0, 0, 0.055);
+  --shadow-lift: 0 4px 10px rgba(0, 0, 0, 0.12);
+  --shadow-dialog: 0 10px 35px rgba(0, 0, 0, 0.2);
+
+  /* Mise en page */
+  --page-max-width: 100%;
+  --z-dialog: 1060;
+}

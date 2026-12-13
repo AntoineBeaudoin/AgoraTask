@@ -22,6 +22,9 @@ const router = createRouter({
       path: '/about',
       name: 'about',
       component: () => import('../views/AboutView.vue'),
+      meta: {
+        title: 'À propos - AgoraTask',
+      },
     },
     {
       path: '/login',
@@ -59,6 +62,16 @@ const router = createRouter({
       name: 'employe',
       component: EmployeView,
       meta: { title: 'Portail employé', requireAuth: true, role: 'personnel_de_terrain' },
+    },
+    {
+      path: '/scan',
+      name: 'formScan',
+      component: () => import('../views/FormScanView.vue'),
+      meta: {
+        title: 'Numériser un formulaire',
+        requireAuth: true,
+        roles: ['personnel_de_terrain', 'coordonnateur', 'administrateur'],
+      },
     },
     {
       path: '/GestionEmployes',

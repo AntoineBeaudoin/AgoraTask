@@ -41,7 +41,7 @@ const choix = {
       prenom: 'Clara',
       nom: 'Côté',
       role: 'personnel_de_terrain',
-      poste: { nom: 'Entretien' },
+      poste: { id: 7, nom: 'Entretien' },
     },
     { id: 2, prenom: 'Naomi', nom: 'Tremblay', role: 'personnel_de_terrain' },
     { id: 3, prenom: 'Julien', nom: 'Morel', role: 'administrateur' },
@@ -73,16 +73,20 @@ function affectation(id, taskId, horaire, isAutomatic = false) {
 
 let lignes
 let indexId
+let semaineGeneree
 const wrappers = []
 
 beforeEach(() => {
   vi.resetAllMocks()
   indexId = 400
+  semaineGeneree = true
   lignes = [
     {
       id: 50,
       accountId: 1,
-      account: { id: 1, prenom: 'Clara', nom: 'Côté', poste: { nom: 'Entretien' } },
+      posteId: 7,
+      posteDuJour: { id: 7, nom: 'Entretien' },
+      account: { id: 1, prenom: 'Clara', nom: 'Côté', poste: { id: 7, nom: 'Entretien' } },
       tasks: [
         affectation(101, 10, avant, true),
         affectation(102, 10, autreJour),
@@ -92,14 +96,58 @@ beforeEach(() => {
     {
       id: 51,
       accountId: 2,
+      posteId: null,
+      posteDuJour: null,
       account: { id: 2, prenom: 'Naomi', nom: 'Tremblay' },
       tasks: [affectation(201, 11, libre)],
     },
   ]
+
   apiFetch.mockImplementation(async (url, params = {}) => {
-    if (url.startsWith('/assign?'))
-      return { data: structuredClone(lignes.filter((jour) => jour.tasks.length > 0)) }
+    if (url.startsWith('/assign/week?')) {
+      const date = new URLSearchParams(url.split('?')[1]).get('date')
+      return { data: { generee: semaineGeneree, jours: [{ date, aRegenerer: true }] } }
+    }
+    if (url === '/poste/list') {
+      return {
+        data: [
+          { id: 7, nom: 'Entretien' },
+          { id: 8, nom: 'Cuisine' },
+        ],
+      }
+    }
+    if (url.startsWith('/assign?')) return { data: structuredClone(lignes) }
     if (url.startsWith('/assign/options?')) return { data: structuredClone(choix) }
+    if (url.startsWith('/assign/employees/available?')) {
+      return {
+        data: [{ id: 4, prenom: 'Alex', nom: 'Boutin', poste: { id: 7, nom: 'Entretien' } }],
+      }
+    }
+    if (url === '/assign/employees/day' && params.method === 'POST') {
+      const { accountId } = JSON.parse(params.body)
+      lignes.push({
+        id: 54,
+        accountId,
+        posteId: 7,
+        posteDuJour: { id: 7, nom: 'Entretien' },
+        account: { id: accountId, prenom: 'Alex', nom: 'Boutin' },
+        tasks: [],
+      })
+      return { data: { id: 54 } }
+    }
+    if (/^\/assign\/employees\/\d+\/day\/poste$/.test(url) && params.method === 'PATCH') {
+      const accountId = Number(url.split('/')[3])
+      const { posteId } = JSON.parse(params.body)
+      const ligne = lignes.find((jour) => jour.accountId === accountId)
+      ligne.posteId = posteId
+      ligne.posteDuJour =
+        posteId === 8
+          ? { id: 8, nom: 'Cuisine' }
+          : posteId === 7
+            ? { id: 7, nom: 'Entretien' }
+            : null
+      return { data: {} }
+    }
     if (url === '/assign/manual') {
       const corps = JSON.parse(params.body)
       const jour = lignes.find((item) => item.accountId === corps.accountId)
@@ -119,7 +167,12 @@ beforeEach(() => {
       return { data: { id } }
     }
     if (params.method === 'PATCH' && url.includes('/occurrence')) return { data: {} }
-    if (url === '/assign/automatic') return { data: { creees: 2, supprimees: 2, ignorees: 0 } }
+    if (url === '/assign/day/regenerate') return { data: { creees: 2, supprimees: 2, ignorees: 0 } }
+    if (url === '/assign/week/reset') return { data: { success: true } }
+    if (url === '/assign/week/generate') {
+      semaineGeneree = true
+      return { data: { success: true } }
+    }
     throw new Error(`Requête inattendue : ${url}`)
   })
 })
@@ -128,76 +181,114 @@ afterEach(() => {
   for (const wrapper of wrappers.splice(0)) wrapper.unmount()
 })
 
+const LIGNE = '.select-row'
+const SELECT_POSTE = '.select-row__field select'
+const AUTO = '[data-testid="auto-marker"]'
+const NAV_TACHES = '[aria-label="Navigation entre les tâches"]'
+const DIALOGUE_MANUEL = '[aria-labelledby="titreManuel"]'
+const DIALOGUE_AJOUT = '[aria-labelledby="titreAjout"]'
+const SELECT_MODIF_HORAIRE = 'select[id^="modifier-occurrence-"]'
+
+function bouton(racine, texte) {
+  const trouve = racine.findAll('button').find((b) => b.text().includes(texte))
+  if (!trouve) throw new Error(`Bouton « ${texte} » introuvable`)
+  return trouve
+}
+
+function metrique(wrapper, index) {
+  return wrapper.get('.task-card').findAll('.metric')[index]
+}
+
 async function monter() {
   const wrapper = mount(Assignments)
   wrappers.push(wrapper)
   await flushPromises()
   return wrapper
 }
-async function ouvrirManuel(wrapper) {
-  await wrapper.get('.header-actions .btn-dark-action').trigger('click')
+
+async function selectionner(wrapper, index = 0) {
+  await wrapper.findAll(LIGNE)[index].get('.select-row__button').trigger('click')
+}
+
+async function ouvrirManuel(wrapper, index = 0) {
+  await selectionner(wrapper, index)
+  await bouton(wrapper, 'Assigner manuellement').trigger('click')
   await flushPromises()
 }
+
 async function choisirManuel(wrapper, horaireId) {
   await ouvrirManuel(wrapper)
-  await wrapper.get('#employeManuel').setValue('1')
   await wrapper.findAll('input[name="tacheManuelle"]')[0].setValue('10')
   await wrapper.get('#occurrenceManuelle').setValue(String(horaireId))
 }
 
-describe('Assignments.vue : API entièrement simulée', () => {
-  test('charge la journée au montage', async () => {
+async function ouvrirModificationHoraire(wrapper) {
+  await bouton(wrapper, "Modifier l'horaire").trigger('click')
+  await flushPromises()
+}
+
+describe('Assignments.vue V2 : API entièrement simulée', () => {
+  test('charge la semaine, les postes et la journée au montage', async () => {
     await monter()
     expect(apiFetch).toHaveBeenCalledWith(
       expect.stringMatching(/^\/assign\?date=\d{4}-\d{2}-\d{2}$/),
       { method: 'GET' },
     )
+    expect(apiFetch).toHaveBeenCalledWith(
+      expect.stringMatching(/^\/assign\/week\?date=\d{4}-\d{2}-\d{2}$/),
+      { method: 'GET' },
+    )
+    expect(apiFetch).toHaveBeenCalledWith('/poste/list', { method: 'GET' })
   })
 
-  test('recherche instantanément les employés sans requête', async () => {
+  test('recherche instantanément les employés sans requête supplémentaire', async () => {
     const wrapper = await monter()
     const appels = apiFetch.mock.calls.length
     await wrapper.get('#rechercheEmploye').setValue('cote')
-    expect(wrapper.findAll('.employee-row')).toHaveLength(1)
+    expect(wrapper.findAll(LIGNE)).toHaveLength(1)
+    expect(wrapper.get(LIGNE).text()).toContain('Clara')
     expect(apiFetch).toHaveBeenCalledTimes(appels)
   })
 
-  test('affiche le poste d’un employé', async () => {
+  test('affiche le poste du jour dans le sélecteur de chaque employé', async () => {
     const wrapper = await monter()
-    expect(wrapper.findAll('.employee-row')[0].text()).toContain('Poste : Entretien')
+    expect(wrapper.findAll(LIGNE)[0].get(SELECT_POSTE).element.value).toBe('7')
+    await selectionner(wrapper)
+    expect(wrapper.get('.profile-header').text()).toContain('Poste : Entretien')
   })
 
   test('signale une affectation automatique dans la liste', async () => {
     const wrapper = await monter()
-    expect(wrapper.findAll('.employee-row')[0].find('.auto-marker').exists()).toBe(true)
-    expect(wrapper.findAll('.employee-row')[1].find('.auto-marker').exists()).toBe(false)
+    expect(wrapper.findAll(LIGNE)[0].find(AUTO).exists()).toBe(true)
+    expect(wrapper.findAll(LIGNE)[1].find(AUTO).exists()).toBe(false)
   })
 
-  test('une tâche à la fois et navigation sans appel API', async () => {
+  test('navigue entre les tâches d’un employé sans appel API', async () => {
     const wrapper = await monter()
-    await wrapper.findAll('.employee-row')[0].trigger('click')
+    await selectionner(wrapper)
     const appels = apiFetch.mock.calls.length
     await wrapper.get('[aria-label="Tâche suivante"]').trigger('click')
-    expect(wrapper.get('.task-navigation').text()).toContain('2 / 3')
+    expect(wrapper.get(NAV_TACHES).text()).toContain('2 / 3')
     expect(apiFetch).toHaveBeenCalledTimes(appels)
   })
 
-  test('affiche visiblement l’horaire et la priorité, sans jour de semaine', async () => {
+  test('affiche horaire et priorité sans exposer le jour des occurrences', async () => {
     const wrapper = await monter()
-    await wrapper.findAll('.employee-row')[0].trigger('click')
-    expect(wrapper.get('.schedule-main').text()).toContain('08:00 – 09:00')
-    expect(wrapper.get('.schedule-priority').text()).toContain('Normale')
+    await selectionner(wrapper)
+    expect(metrique(wrapper, 0).text()).toContain('08:00 – 09:00')
+    expect(metrique(wrapper, 1).text()).toContain('Normale')
     expect(wrapper.get('.task-card').text()).not.toMatch(/lundi|mercredi|vendredi|n°\s*20/i)
   })
 
-  test('le formulaire n’affiche que les employés de terrain', async () => {
+  test('le formulaire manuel concerne seulement l’employé sélectionné', async () => {
     const wrapper = await monter()
     await ouvrirManuel(wrapper)
-    expect(wrapper.get('#employeManuel').text()).toContain('Clara Côté')
-    expect(wrapper.get('#employeManuel').text()).not.toContain('Julien Morel')
+    expect(wrapper.get('#titreManuel').text()).toContain('Assigner une tâche')
+    expect(wrapper.get(`${DIALOGUE_MANUEL} .dialog__header`).text()).toContain('Clara Côté')
+    expect(wrapper.find('#employeManuel').exists()).toBe(false)
   })
 
-  test('le manuel propose tous les horaires, quelle que soit leur journée', async () => {
+  test('propose tous les horaires distincts, quelle que soit la journée', async () => {
     const wrapper = await monter()
     await ouvrirManuel(wrapper)
     await wrapper.findAll('input[name="tacheManuelle"]')[0].setValue('10')
@@ -208,10 +299,10 @@ describe('Assignments.vue : API entièrement simulée', () => {
     )
   })
 
-  test('rejette avant POST une tâche déjà présente à un horaire chevauchant', async () => {
+  test('rejette une tâche déjà présente à un horaire chevauchant sans POST', async () => {
     const wrapper = await monter()
     await choisirManuel(wrapper, 24)
-    await wrapper.get('.manual-form').trigger('submit')
+    await wrapper.get(`${DIALOGUE_MANUEL} form`).trigger('submit')
     await flushPromises()
     expect(wrapper.get('#titreChevauchement').text()).toContain('Horaire déjà utilisé')
     expect(apiFetch.mock.calls.some(([url]) => url === '/assign/manual')).toBe(false)
@@ -220,20 +311,21 @@ describe('Assignments.vue : API entièrement simulée', () => {
   test('accepte la même tâche à un horaire distinct et augmente le compteur', async () => {
     const wrapper = await monter()
     await choisirManuel(wrapper, 25)
-    await wrapper.get('.manual-form').trigger('submit')
+    await wrapper.get(`${DIALOGUE_MANUEL} form`).trigger('submit')
     await flushPromises()
     expect(apiFetch.mock.calls.find(([url]) => url === '/assign/manual')).toBeTruthy()
-    expect(wrapper.findAll('.employee-row')[0].text()).toContain('4 tâche(s)')
+    expect(wrapper.findAll(LIGNE)[0].text()).toContain('4 tâche(s)')
   })
 
   test('un nouvel horaire manuel n’envoie aucun champ de jour au serveur', async () => {
     const wrapper = await monter()
     await ouvrirManuel(wrapper)
     await wrapper.findAll('input[name="tacheManuelle"]')[0].setValue('10')
-    await wrapper.get('.field-heading .link-button').trigger('click')
-    await wrapper.get('.new-occurrence input[type="time"]').setValue('16:00')
-    await wrapper.findAll('.new-occurrence input[type="time"]')[1].setValue('17:00')
-    await wrapper.get('.new-occurrence button').trigger('click')
+    const dialogue = wrapper.get(DIALOGUE_MANUEL)
+    await bouton(dialogue, 'Créer un horaire').trigger('click')
+    await wrapper.get('#manuelDebut').setValue('16:00')
+    await wrapper.get('#manuelFin').setValue('17:00')
+    await bouton(wrapper.get(DIALOGUE_MANUEL), 'Créer cet horaire').trigger('click')
     await flushPromises()
     const corps = JSON.parse(
       apiFetch.mock.calls.find(([url]) => url === '/assign/occurrences')[1].body,
@@ -244,41 +336,37 @@ describe('Assignments.vue : API entièrement simulée', () => {
 
   test('le changement d’horaire propose les horaires des autres jours', async () => {
     const wrapper = await monter()
-    await wrapper.findAll('.employee-row')[0].trigger('click')
-    await wrapper.get('.occurrence-toolbar .link-button').trigger('click')
-    await flushPromises()
-    const select = wrapper.get('.occurrence-editor select')
-    expect(select.findAll('option').map((item) => item.element.value)).toContain('25')
+    await selectionner(wrapper)
+    await ouvrirModificationHoraire(wrapper)
+    expect(
+      wrapper
+        .get(SELECT_MODIF_HORAIRE)
+        .findAll('option')
+        .map((item) => item.element.value),
+    ).toContain('25')
   })
 
   test('le changement d’horaire permet la création d’un horaire inédit', async () => {
     const wrapper = await monter()
-    await wrapper.findAll('.employee-row')[0].trigger('click')
-    await wrapper.get('.occurrence-toolbar .link-button').trigger('click')
+    await selectionner(wrapper)
+    await ouvrirModificationHoraire(wrapper)
+    await bouton(wrapper.get('.task-card'), 'Créer un horaire').trigger('click')
+    await wrapper.get('#modifDebut').setValue('16:00')
+    await wrapper.get('#modifFin').setValue('17:00')
+    await bouton(wrapper.get('.task-card'), 'Créer cet horaire').trigger('click')
     await flushPromises()
-    await wrapper.get('.create-schedule-trigger').trigger('click')
-    await wrapper.get('.schedule-modification-form input[type="time"]').setValue('16:00')
-    await wrapper.findAll('.schedule-modification-form input[type="time"]')[1].setValue('17:00')
-    await wrapper.get('.schedule-modification-form button').trigger('click')
-    await flushPromises()
-    expect(wrapper.get('.occurrence-editor select').element.value).toBe('401')
+    expect(wrapper.get(SELECT_MODIF_HORAIRE).element.value).toBe('401')
   })
 
-  test('refuse de changer vers un horaire chevauchant une autre assignation de la même tâche', async () => {
+  test('refuse de changer vers un horaire qui chevauche une autre assignation de la même tâche', async () => {
     const wrapper = await monter()
-
-    await wrapper.findAll('.employee-row')[0].trigger('click')
+    await selectionner(wrapper)
     await wrapper.get('[aria-label="Tâche suivante"]').trigger('click')
-
-    await wrapper.get('.occurrence-toolbar .link-button').trigger('click')
+    await ouvrirModificationHoraire(wrapper)
+    await wrapper.get(SELECT_MODIF_HORAIRE).setValue('24')
+    await bouton(wrapper.get('.task-card'), 'Enregistrer').trigger('click')
     await flushPromises()
-
-    await wrapper.get('.occurrence-editor select').setValue('24')
-    await wrapper.get('.occurrence-editor .btn-green').trigger('click')
-    await flushPromises()
-
-    expect(wrapper.find('#titreChevauchement').exists()).toBe(true)
-
+    expect(wrapper.get('#titreChevauchement').text()).toContain('Horaire déjà utilisé')
     expect(
       apiFetch.mock.calls.some(
         ([url]) => url.includes('/occurrence') && url.startsWith('/assign/tasks/'),
@@ -286,36 +374,88 @@ describe('Assignments.vue : API entièrement simulée', () => {
     ).toBe(false)
   })
 
-  test('deux assignations de la même tâche restent deux cartes distinctes', async () => {
+  test('deux affectations de la même tâche restent deux cartes distinctes', async () => {
     const wrapper = await monter()
-    await wrapper.findAll('.employee-row')[0].trigger('click')
-    expect(wrapper.get('.task-navigation').text()).toContain('1 / 3')
-    expect(wrapper.get('.schedule-main').text()).toContain('08:00 – 09:00')
+    await selectionner(wrapper)
+    expect(wrapper.get(NAV_TACHES).text()).toContain('1 / 3')
+    expect(metrique(wrapper, 0).text()).toContain('08:00 – 09:00')
     await wrapper.get('[aria-label="Tâche suivante"]').trigger('click')
     expect(wrapper.get('.task-card h3').text()).toBe('Préparer la salle')
-    expect(wrapper.get('.schedule-main').text()).toContain('10:00 – 11:00')
+    expect(metrique(wrapper, 0).text()).toContain('10:00 – 11:00')
   })
 
-  test('la suppression retire la bonne ligne et diminue les compteurs de tâches', async () => {
+  test('la suppression retire la bonne assignation et diminue le compteur', async () => {
     const wrapper = await monter()
-    await wrapper.findAll('.employee-row')[0].trigger('click')
-    await wrapper.get('.task-delete-bar button').trigger('click')
-    expect(apiFetch.mock.calls.some(([url, args]) => args.method === 'DELETE')).toBe(false)
-    await wrapper.get('.confirm-card .btn-delete').trigger('click')
+    await selectionner(wrapper)
+    await bouton(wrapper, 'Retirer cette assignation').trigger('click')
+    expect(apiFetch.mock.calls.some(([, args]) => args?.method === 'DELETE')).toBe(false)
+    await bouton(wrapper, 'Confirmer la suppression').trigger('click')
     await flushPromises()
     expect(apiFetch).toHaveBeenCalledWith('/assign/tasks/101', { method: 'DELETE' })
-    expect(wrapper.findAll('.employee-row')[0].text()).toContain('2 tâche(s)')
+    expect(wrapper.findAll(LIGNE)[0].text()).toContain('2 tâche(s)')
   })
 
-  test('la régénération automatique reste soumise à confirmation', async () => {
+  test('la régénération quotidienne demande confirmation et conserve le nouvel endpoint', async () => {
     const wrapper = await monter()
-    await wrapper.get('.header-actions .btn-green').trigger('click')
-    expect(apiFetch.mock.calls.some(([url]) => url === '/assign/automatic')).toBe(false)
-    await wrapper.get('.confirm-card .btn-green').trigger('click')
+    await bouton(wrapper, 'horaire de la journée').trigger('click')
+    expect(apiFetch.mock.calls.some(([url]) => url === '/assign/day/regenerate')).toBe(false)
+    expect(wrapper.get('#titreJour').text()).toContain('Régénérer')
+    await bouton(wrapper, 'Régénérer la journée').trigger('click')
     await flushPromises()
     expect(apiFetch).toHaveBeenCalledWith(
-      '/assign/automatic',
+      '/assign/day/regenerate',
       expect.objectContaining({ method: 'POST' }),
     )
+  })
+
+  test('la réinitialisation hebdomadaire demande confirmation', async () => {
+    const wrapper = await monter()
+    await bouton(wrapper, 'horaire de la semaine').trigger('click')
+    expect(apiFetch.mock.calls.some(([url]) => url === '/assign/week/reset')).toBe(false)
+    expect(wrapper.get('#titreReset').text()).toContain('Réinitialiser')
+    await bouton(wrapper, 'Réinitialiser la semaine').trigger('click')
+    await flushPromises()
+    expect(apiFetch).toHaveBeenCalledWith(
+      '/assign/week/reset',
+      expect.objectContaining({ method: 'POST' }),
+    )
+  })
+
+  test('un employé exceptionnel apparaît avec zéro tâche', async () => {
+    const wrapper = await monter()
+
+    await bouton(wrapper, '+ Ajouter à l').trigger('click')
+    await flushPromises()
+
+    await wrapper.get('#ajoutEmploye').setValue('4')
+
+    expect(wrapper.get('#titreAjout').text()).toContain('Ajouter')
+
+    // Soumettre réellement le formulaire
+    await wrapper.get(`${DIALOGUE_AJOUT} form`).trigger('submit')
+    await flushPromises()
+
+    expect(apiFetch).toHaveBeenCalledWith(
+      '/assign/employees/day',
+      expect.objectContaining({
+        method: 'POST',
+        body: expect.stringContaining('"accountId":4'),
+      }),
+    )
+
+    expect(wrapper.findAll(LIGNE)).toHaveLength(3)
+
+    expect(wrapper.findAll(LIGNE)[2].text()).toContain('0 tâche(s)')
+  })
+
+  test('changer le poste du jour déclenche PATCH et actualise la liste', async () => {
+    const wrapper = await monter()
+    await wrapper.findAll(LIGNE)[0].get(SELECT_POSTE).setValue('8')
+    await flushPromises()
+    expect(apiFetch).toHaveBeenCalledWith(
+      '/assign/employees/1/day/poste',
+      expect.objectContaining({ method: 'PATCH', body: expect.stringContaining('"posteId":8') }),
+    )
+    expect(wrapper.findAll(LIGNE)[0].get(SELECT_POSTE).element.value).toBe('8')
   })
 })

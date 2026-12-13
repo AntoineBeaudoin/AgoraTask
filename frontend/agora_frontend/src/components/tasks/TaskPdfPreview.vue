@@ -6,7 +6,7 @@
       :key="doc.id || `${doc.filename || doc.name}-${index}`"
       class="card mb-3 border shadow-sm pdf-preview-card"
     >
-      <div class="card-header bg-light d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
+      <div class="panel-header bg-light d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
         <span class="fw-semibold text-truncate">{{ getDocLabel(doc) }}</span>
         <div class="d-flex align-items-center gap-1">
           <button

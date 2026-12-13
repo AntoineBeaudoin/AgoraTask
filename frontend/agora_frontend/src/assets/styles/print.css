@@ -1,0 +1,43 @@
+/* Règles d'impression : masque la barre de navigation.
+   Vues : EmployeView */
+@media print {
+  nav * {
+    display: none;
+  }
+
+  .employee-view .btn,
+  .employee-view .photo-add,
+  .employee-view .photo-tile__overlay-remove,
+  .employee-view .calendar-controls,
+  .employee-view .task-sort-actions,
+  .employee-view #msg-erreur,
+  .employee-view #msg-validation,
+  .employee-view #msg-soumission-reussie,
+  .employee-view #msg-future-date {
+    display: none !important;
+  }
+
+  .employee-view .card-footer,
+  .employee-view .task-details {
+    display: block !important;
+    break-inside: avoid;
+  }
+
+  .employee-view textarea::placeholder {
+    color: transparent !important;
+    opacity: 0 !important;
+  }
+
+  .employee-view .form-label {
+    display: block !important;
+    font-weight: bold !important;
+    color: black !important;
+  }
+
+  .employee-view textarea {
+    border: none !important;
+    resize: none;
+    background: transparent !important;
+    color: black !important;
+  }
+}

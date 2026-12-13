@@ -27,7 +27,7 @@ export function useAssignmentJournee(store, ui) {
     const terme = normaliser(rechercheEmploye.value.trim())
     if (!terme) return store.journees.value
     return store.journees.value.filter((jour) => normaliser([
-      jour.account?.prenom, jour.account?.nom, jour.account?.poste?.nom,
+      jour.account?.prenom, jour.account?.nom, jour.posteDuJour?.nom, jour.account?.poste?.nom,
     ].filter(Boolean).join(' ')).includes(terme))
   })
 

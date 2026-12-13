@@ -67,6 +67,27 @@ describe("assignController : adaptation HTTP uniquement", () => {
     );
     expect(res.status).toHaveBeenCalledWith(200);
   });
+  test("transmet la confirmation lors de la réinitialisation de la semaine", async () => {
+    const reinitialiserSemaine = vi.fn().mockResolvedValue({ joursCrees: 2 });
+    const { controller, res, next } = base({ reinitialiserSemaine });
+    await controller.reinitialiserSemaine({ body: {
+      date: "2026-12-01", confirmation: "REINITIALISER",
+    } }, res, next);
+    expect(reinitialiserSemaine).toHaveBeenCalledWith("2026-12-01", "REINITIALISER");
+  });
+
+  test("transmet l'employé et le poste du jour au service", async () => {
+    const changerPosteJour = vi.fn().mockResolvedValue({ id: 9 });
+    const { controller, res, next } = base({ changerPosteJour });
+    await controller.changerPosteJour({
+      params: { accountId: "7" },
+      body: { date: "2026-12-01", posteId: 3 },
+    }, res, next);
+    expect(changerPosteJour).toHaveBeenCalledWith({
+      accountId: "7", date: "2026-12-01", posteId: 3,
+    });
+  });
+
   test("transmet les erreurs du service à next", async () => {
     const erreur = new Error("BD inaccessible");
     const { controller, res, next } = base({

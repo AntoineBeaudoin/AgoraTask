@@ -1,0 +1,145 @@
+/* Formulaires : grille de champs, libellés, champs (.control, .control--compact),
+   états d'erreur, aides, alertes (.form-alert, --success, --warning) et actions.
+   Vues : GestionEmployesView, GestionAssignations, HistoriqueView (date). */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.form-field--full {
+  grid-column: 1 / -1;
+}
+
+.form-field label,
+.form-field__label {
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.control,
+.form-field :where(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+  width: 100%;
+  min-height: 43px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-md);
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.form-field textarea {
+  min-height: 5.5rem;
+  resize: vertical;
+}
+
+.control--compact {
+  width: auto;
+  min-width: 175px;
+  min-height: 0;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+
+.control:focus,
+.form-field input:focus,
+.form-field select:focus,
+.form-field textarea:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--color-accent-ring);
+}
+
+.control:disabled,
+.form-field :disabled {
+  background: var(--color-surface-hover);
+  color: var(--color-ink-muted);
+  cursor: not-allowed;
+}
+
+.control[aria-invalid="true"],
+.form-field [aria-invalid="true"],
+.form-field input.input-error,
+.form-field select.input-error {
+  border-color: var(--color-danger);
+  background-color: var(--color-danger-wash);
+}
+
+.control[aria-invalid="true"]:focus,
+.form-field [aria-invalid="true"]:focus,
+.form-field input.input-error:focus,
+.form-field select.input-error:focus {
+  border-color: var(--color-danger);
+  box-shadow: 0 0 0 3px var(--color-danger-ring);
+}
+
+.field-hint {
+  color: var(--color-ink-muted);
+  font-size: var(--font-size-xs);
+}
+
+.field-error {
+  margin-top: 2px;
+  color: var(--color-danger-text);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+}
+
+.form-alert {
+  margin-top: 20px;
+  padding: 11px 14px;
+  border: 1px solid var(--color-danger-border);
+  border-radius: var(--radius-control);
+  background: var(--color-danger-soft);
+  color: var(--color-danger-ink);
+  font-size: var(--font-size-sm);
+}
+
+.form-alert--success {
+  border-color: var(--color-accent-soft);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-ink);
+}
+
+.form-alert--warning {
+  border-color: var(--color-warning-border);
+  background: var(--color-warning-soft);
+  color: var(--color-warning-ink);
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 28px;
+}
+
+@media (max-width: 700px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .form-field--full {
+    grid-column: auto;
+  }
+
+  .form-actions {
+    flex-direction: column-reverse;
+  }
+
+  .form-actions .btn {
+    width: 100%;
+  }
+}

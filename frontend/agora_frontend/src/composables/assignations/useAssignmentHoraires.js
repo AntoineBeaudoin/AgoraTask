@@ -40,6 +40,21 @@ export function useAssignmentHoraires({ store, journee, manuel, ui }) {
       else ui.erreurModal.value = message
       return
     }
+    const prioriteDemandee = Number(valeurs.taskPriorityId || tache.taskPriorityId)
+    const identique = (tache.occurrences ?? []).find((existant) =>
+      secondes(existant.heureDebut) === debut && secondes(existant.heureFin) === fin &&
+      Number(existant.taskPriorityId ?? existant.priority?.id ?? tache.taskPriorityId) === prioriteDemandee,
+    )
+    if (identique) {
+      if (modification) {
+        ui.occurrenceModificationId.value = String(identique.id)
+        ui.formulaireCreationHoraireModification.value = false
+      } else {
+        manuel.formulaire.occurrenceId = String(identique.id)
+        manuel.formulaireCreationOccurrence.value = false
+      }
+      return
+    }
     ui.enCours.value = true
     try {
       const horaire = await store.creerHoraire({
