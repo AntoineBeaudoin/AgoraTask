@@ -107,8 +107,7 @@
         Employés actifs
       </button>
 
-      <button class="filter-tab" :class="{ 'is-active': displayTitle === 'Employés archivés' }"
-        @click="ArchivedUsers">
+      <button class="filter-tab" :class="{ 'is-active': displayTitle === 'Employés archivés' }" @click="ArchivedUsers">
         Employés archivés
       </button>
 
@@ -183,7 +182,6 @@
                   {{ user.prenom }}
                 </td>
 
-                <!-- COURRIEL -->
                 <td class="data-table__muted">
                   {{ user.courriel }}
                 </td>
@@ -213,8 +211,7 @@
                     <select
                       v-if="user.role === 'personnel_de_terrain' || pendingRoles[user.id] === 'personnel_de_terrain'"
                       v-model="pendingPostes[user.id]" class="control control--compact"
-                      :disabled="user.IsArchived || savingUsers[user.id]"
-                      @change="changerPoste(user)">
+                      :disabled="user.IsArchived || savingUsers[user.id]" @change="changerPoste(user)">
                       <option value="">Aucun Poste</option>
 
                       <option v-for="poste in displayedPostes" :key="poste.id" :value="String(poste.id)">
@@ -237,8 +234,7 @@
                 </td>
 
                 <td>
-                  <button v-if="!user.IsArchived" class="btn btn-outline-danger btn-sm"
-                    @click="archiveUser(user.id, true)">
+                  <button v-if="!user.IsArchived" class="btn btn-outline-danger btn-sm" @click="userToArchive = user">
                     Archiver
                   </button>
 
@@ -250,13 +246,13 @@
 
               <tr v-if="hasActivityRow(user)" class="data-table__subrow">
                 <td colspan="8">
-                  <div class="activity-strip" role="group" :aria-label="`Journées d'activité de ${user.prenom} ${user.nom}`">
+                  <div class="activity-strip" role="group"
+                    :aria-label="`Journées d'activité de ${user.prenom} ${user.nom}`">
                     <span class="activity-strip__label">Journées d'activité :</span>
                     <label v-for="jour in JOURS_ACTIVITE" :key="jour" class="activity-strip__day">
                       <input type="checkbox"
                         :checked="Boolean(planningStore.activites.value?.[Number(user.id)]?.[jour])"
-                        :disabled="Boolean(savingUsers[user.id])"
-                        @change="changerJour(user, jour, $event)" />
+                        :disabled="Boolean(savingUsers[user.id])" @change="changerJour(user, jour, $event)" />
                       <span>{{ jour.slice(0, 3).charAt(0).toUpperCase() + jour.slice(1, 3) }}</span>
                     </label>
                   </div>
@@ -267,6 +263,23 @@
         </table>
       </div>
     </section>
+    <div v-if="userToArchive" class="dialog-overlay" @click.self="userToArchive = null">
+      <div class="dialog">
+        <h2>Confirmer l'archivage</h2>
+        <p>
+          Voulez-vous vraiment archiver le compte de
+          <strong>{{ userToArchive.prenom }} {{ userToArchive.nom }}</strong> ?
+        </p>
+        <div class="dialog-actions">
+          <button class="btn btn-outline-secondary" @click="userToArchive = null">
+            Annuler
+          </button>
+          <button class="btn btn-danger" @click="confirmArchiveUser">
+            Archiver
+          </button>
+        </div>
+      </div>
+    </div>
   </main>
 </template>
 
@@ -293,6 +306,7 @@ const saveErrors = ref({})
 const displayedUsers = ref([])
 const loadedUsers = ref([])
 const displayedPostes = ref([])
+const userToArchive = ref(null)
 
 onMounted(() => {
   LoadUsers()
@@ -373,7 +387,6 @@ async function allUsers() {
   }
 }
 
-// Chaque sélecteur déclenche une seule mutation ; on restaure la valeur en cas d'échec.
 async function changerRole(user) {
   const id = Number(user.id)
   const role = pendingRoles.value[id]
@@ -440,13 +453,28 @@ async function editPasswordUser(userId) {
 async function archiveUser(userId, IsArchived) {
   planningStore
     .archiverCompte(userId, IsArchived)
-    .then((data) => {
-      console.log('Utilisateur archivé avec succès :', data)
+    .then(() => {
       LoadUsers()
     })
     .catch((error) => {
       console.error("Erreur lors de l'archivage de l'utilisateur :", error)
     })
+}
+
+async function confirmArchiveUser() {
+  if (!userToArchive.value) return
+
+  const userId = userToArchive.value.id
+
+  try {
+    await planningStore.archiverCompte(userId, true)
+
+    userToArchive.value = null
+
+    await LoadUsers()
+  } catch (error) {
+    console.error("Erreur lors de l'archivage de l'utilisateur :", error)
+  }
 }
 
 function ApplyRoleFilter() {
@@ -469,10 +497,6 @@ function filterUsersByRole(role) {
   displayedRole.value = role
   ApplyRoleFilter()
 }
-
-// ===============================
-// CRÉATION D'UN COMPTE
-// ===============================
 
 const showCreateForm = ref(false)
 
@@ -527,19 +551,16 @@ function validateCreateForm() {
 
   let isValid = true
 
-  // NOM
   if (!newUser.value.nom.trim()) {
     createErrors.nom = 'Le nom est requis.'
     isValid = false
   }
 
-  // PRÉNOM
   if (!newUser.value.prenom.trim()) {
     createErrors.prenom = 'Le prénom est requis.'
     isValid = false
   }
 
-  // COURRIEL
   if (!newUser.value.courriel.trim()) {
     createErrors.courriel = 'Le courriel est requis.'
     isValid = false
@@ -552,7 +573,6 @@ function validateCreateForm() {
     }
   }
 
-  // MOT DE PASSE
   if (!newUser.value.mdp) {
     createErrors.mdp = 'Le mot de passe est requis.'
     isValid = false
@@ -566,7 +586,6 @@ function validateCreateForm() {
     }
   }
 
-  // RÔLE
   const rolesValides = ['administrateur', 'coordonnateur', 'personnel_de_terrain']
 
   if (!rolesValides.includes(newUser.value.role)) {
