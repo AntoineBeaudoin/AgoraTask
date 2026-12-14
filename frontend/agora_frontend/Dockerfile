@@ -2,9 +2,11 @@
 FROM node:20-alpine AS build
 WORKDIR /app
 COPY package*.json ./
-RUN npm install
+RUN npm ci
 COPY . .
-RUN npm run build
+ARG VITE_API_BASE=http://localhost:5000/api
+ENV VITE_API_BASE=$VITE_API_BASE
+RUN npx vite build --outDir dist --base /
 
 # Stage 2: Serve via Nginx
 FROM nginx:alpine

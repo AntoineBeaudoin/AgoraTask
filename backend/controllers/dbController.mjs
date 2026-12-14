@@ -1,4 +1,5 @@
 import bcrypt from "bcrypt";
+import bd from "../models/bd.mjs";
 import {
   Compte,
   Task,
@@ -18,24 +19,6 @@ import {
 } from "../models/bd_index.mjs";
 
 let taskPrioritiesId = [];
-
-async function deleteTables() {
-  await planning_semaine.destroy({ where: {} });
-  await work_day_sub_task.destroy({ where: {} });
-  await work_day_task.destroy({ where: {} });
-  await work_day.destroy({ where: {} });
-  await TaskPoste.destroy({ where: {} });
-  await occurrence_de_tache.destroy({ where: {} });
-  await sous_tache.destroy({ where: {} });
-  await TaskImage.destroy({ where: {} });
-  await TaskDocument.destroy({ where: {} });
-  await TaskLink.destroy({ where: {} });
-  await JourneesActivite.destroy({ where: {} });
-  await Compte.destroy({ where: {} });
-  await Task.destroy({ where: {} });
-  await Poste.destroy({ where: {} });
-  await task_priority.destroy({ where: {} });
-}
 
 async function seedTaskPriorities() {
   taskPrioritiesId = [];
@@ -70,7 +53,7 @@ async function seedTaskPriorities() {
  */
 const seedDatabase = async (req, res) => {
   try {
-    await deleteTables();
+    await bd.sync({ force: true });
     await seedTaskPriorities();
 
     const hashedPassword = await bcrypt.hash("Test1234!", 15);
