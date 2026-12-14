@@ -1,0 +1,41 @@
+/* Section d'accueil centrée : titre, accroche et boutons d'action.
+   Vues : HomeView (page d'accueil). */
+.hero {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: var(--space-7) var(--space-4);
+  text-align: center;
+}
+
+.hero__title {
+  margin-bottom: var(--space-3);
+  font-size: clamp(2rem, 6vw, 3rem);
+}
+
+.hero__title::after {
+  content: "";
+  display: block;
+  width: 64px;
+  height: 4px;
+  margin: var(--space-3) auto 0;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--color-accent), var(--color-info));
+}
+
+.hero__lead {
+  margin-bottom: var(--space-6);
+  color: var(--color-text-secondary);
+  font-size: 1.125rem;
+}
+
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.hero__actions .btn {
+  flex: 1 1 12rem;
+  max-width: 16rem;
+}

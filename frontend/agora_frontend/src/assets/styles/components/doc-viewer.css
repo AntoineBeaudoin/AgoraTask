@@ -1,0 +1,7 @@
+/* Aperçu de documentation intégré.
+   Vues : DocumentationModal. */
+.doc-iframe {
+  height: calc(100vh - 17rem);
+  height: calc(100dvh - 17rem);
+  min-height: 20rem;
+}

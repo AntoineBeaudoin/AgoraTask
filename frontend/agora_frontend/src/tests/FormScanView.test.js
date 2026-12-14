@@ -18,6 +18,11 @@ vi.mock('@/stores/taskStore', () => ({
   })),
 }))
 
+const SEL = {
+  retirerPhoto: '.photo-tile__remove, .remove-photo-btn',
+  corpsMasque: '.panel-body[style*="display: none"], .card-body[style*="display: none"]',
+}
+
 describe('FormScanView.vue & scanStore', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
@@ -37,6 +42,10 @@ describe('FormScanView.vue & scanStore', () => {
     })
   }
 
+  function trouverBoutonPage(wrapper) {
+    return wrapper.findAll('button').find((b) => /Fermer|Ouvrir/.test(b.text()))
+  }
+
   test('validates file types and allows adding and removing multiple photos', async () => {
     const scanStore = useScanStore()
     const wrapper = mountView()
@@ -54,7 +63,7 @@ describe('FormScanView.vue & scanStore', () => {
     expect(scanStore.selectedFiles).toHaveLength(2)
     expect(wrapper.find('#btn-submit-scan').text()).toContain('Analyser 2 page(s)')
 
-    await wrapper.find('.remove-photo-btn').trigger('click')
+    await wrapper.find(SEL.retirerPhoto).trigger('click')
     await nextTick()
     expect(scanStore.selectedFiles).toHaveLength(1)
   })
@@ -158,12 +167,12 @@ describe('FormScanView.vue & scanStore', () => {
     await nextTick()
     expect(wrapper.find('#btn-submit-scan').text()).toContain('Ajouter et analyser 1 page(s)')
 
-    const collapseBtn = wrapper.find('.page-collapse-btn')
+    const collapseBtn = trouverBoutonPage(wrapper)
     expect(collapseBtn.text()).toContain('Fermer')
     await collapseBtn.trigger('click')
     await nextTick()
     expect(collapseBtn.text()).toContain('Ouvrir')
-    expect(wrapper.find('.card-body[style*="display: none"]').exists()).toBe(true)
+    expect(wrapper.find(SEL.corpsMasque).exists()).toBe(true)
 
     await collapseBtn.trigger('click')
     await nextTick()
