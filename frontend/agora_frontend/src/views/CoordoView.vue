@@ -3,8 +3,8 @@
     <h1 class="mb-4">Portail du coordonnnateur</h1>
 
     <div class="row g-4 mx-auto">
-      <PortalPosteOption :col-md="6"/>
-      <div class="col-md-6">
+      <PortalPosteOption :col-md="4"/>
+      <div class="col-md-4">
       <div class="card h-100 shadow-sm">
         <div class="card-body d-flex flex-column">
           <h3 class="card-title">Historique des tâches</h3>
@@ -17,7 +17,24 @@
         </div>
       </div>
     </div>
+
+    <div class="col-md-4">
+        <div class="card h-100 shadow-sm">
+          <div class="card-body d-flex flex-column">
+            <h3 class="card-title">Gestion des Assignations</h3>
+
+            <p class="card-text">Consulter et gérer les assignations des tâches.</p>
+
+            <RouterLink :to="{ name: 'assignments' }" class="btn btn-primary mt-auto">
+              Gérer les assignations
+            </RouterLink>
+          </div>
+        </div>
+      </div>
+
     </div>
+
+
   </main>
 </template>
 

@@ -38,15 +38,20 @@
             </div>
 
             <div class="form-group mb-3">
-              <label for="posteDescription" class="form-label"> Description </label>
-              <textarea
-                id="posteDescription"
-                v-model="description"
-                class="form-control"
-                rows="3"
-                placeholder="Description du poste"
-              ></textarea>
-            </div>
+  <label for="posteDescription" class="form-label">Description</label>
+  <textarea
+    id="posteDescription"
+    v-model="description"
+    class="form-control"
+    :class="{ 'is-invalid': descriptionError }"
+    rows="3"
+    placeholder="Description du poste *"
+    required
+  ></textarea>
+  <span class="invalid-feedback">
+    La description du poste est requise.
+  </span>
+</div>
 
             <div class="form-group mb-4" v-for="group in assignmentGroups" :key="group.type">
               <label class="form-label fw-semibold">{{ group.title }}</label>
@@ -156,6 +161,7 @@ const tasksSelectionnees = ref([])
 const loadingTasks = ref(false)
 const tasksError = ref('')
 const posteError = ref('')
+const descriptionError = ref(false)
 const saving = ref(false)
 
 const loadingComptes = ref(false)
@@ -273,15 +279,18 @@ function close() {
 }
 
 function formIsValid() {
-  return nom.value.trim() !== ''
+  return nom.value.trim() !== '' && description.value.trim() !== ''
 }
 
 function markInvalidInputs() {
-  const input = document.querySelector('#posteNom')
-  const error = document.querySelector('#posteNomError')
+  const nomInput = document.querySelector('#posteNom')
+  const nomError = document.querySelector('#posteNomError')
 
-  input.classList.toggle('is-invalid', !nom.value.trim())
-  error.classList.toggle('d-block', !nom.value.trim())
+  const nomInvalid = nom.value.trim() === ''
+  descriptionError.value = description.value.trim() === ''
+
+  nomInput.classList.toggle('is-invalid', nomInvalid)
+  nomError.classList.toggle('d-block', nomInvalid)
 }
 
 async function submit() {
