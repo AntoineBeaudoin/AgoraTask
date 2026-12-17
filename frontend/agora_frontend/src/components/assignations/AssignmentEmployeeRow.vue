@@ -1,5 +1,5 @@
 <template>
-  <div class="select-row select-row--composite" :class="{ 'is-selected': selectionne }">
+  <div class="select-row select-row--composite flex-wrap" :class="{ 'is-selected': selectionne }">
     <button type="button" class="select-row__button" :aria-pressed="selectionne"
       @click="$emit('selectionner', jour.accountId)">
       <span class="avatar" aria-hidden="true">{{ initiales(jour.account) }}</span>
